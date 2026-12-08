@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>opsjournal – Homelab &amp; Infrastruktur</title>
+  <meta name="description" content="Projekte und Erfahrungen aus meinem Homelab">
+  <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+  <!-- ===== Navigation (auf jeder Seite gleich) ===== -->
+  <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="/">opsjournal</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+              data-bs-target="#hauptnav" aria-controls="hauptnav"
+              aria-expanded="false" aria-label="Navigation öffnen">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="hauptnav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="/">Start</a></li>
+          <li class="nav-item"><a class="nav-link" href="/projekte.html">Projekte</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== Inhalt (je Seite unterschiedlich) ===== -->
+  <main class="flex-grow-1">
+
+    <!-- Einstieg -->
+    <section class="py-5">
+      <div class="container">
+        <h1 class="display-5 fw-bold">Homelab &amp; Infrastruktur</h1>
+        <p class="lead col-lg-8">
+          Kurzer Text: Was ist das hier, was betreibst du, was willst du zeigen.
+        </p>
+        <a class="btn btn-primary" href="/projekte.html">Zu den Projekten</a>
+      </div>
+    </section>
+
+    <!-- Kenntnisse -->
+    <section class="py-5 bg-body-secondary">
+      <div class="container">
+        <h2 class="mb-4">Kenntnisse</h2>
+        <div class="row g-4">
+          <div class="col-md-4">
+            <h3 class="h5">Netzwerk</h3>
+            <p>VLANs, Firewall, IPv6 …</p>
+          </div>
+          <div class="col-md-4">
+            <h3 class="h5">Virtualisierung &amp; Container</h3>
+            <p>Unraid, Docker, VMs …</p>
+          </div>
+          <div class="col-md-4">
+            <h3 class="h5">Dienste &amp; Sicherheit</h3>
+            <p>Reverse Proxy, SSO, Monitoring …</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== Footer (auf jeder Seite gleich) ===== -->
+  <footer class="py-4 border-top">
+    <div class="container d-flex justify-content-between small text-body-secondary">
+      <span>opsjournal.de</span>
+      <a class="link-secondary" href="/impressum.html">Impressum</a>
+    </div>
+  </footer>
+
+  <script src="/assets/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
