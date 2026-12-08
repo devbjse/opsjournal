@@ -1,56 +1,67 @@
 <!doctype html>
 <html lang="de" data-bs-theme="dark">
 
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><!--# echo var="titel" default="opsjournal" --></title>
-  <meta name="description" content="<!--# echo var="beschreibung" default="" -->">
-  <!-- Vorschau beim Teilen (Open Graph) -->
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="opsjournal">
-  <meta property="og:locale" content="de_DE">
-  <meta property="og:url" content="https://opsjournal.de<!--# echo var="request_uri" -->">
-  <meta property="og:title" content="<!--# echo var="titel" -->">
-  <meta property="og:description" content="<!--# echo var="beschreibung" -->">
-  <meta property="og:image" content="https://opsjournal.de/assets/img/og-bild.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="opsjournal – Projekte aus meinem Homelab">
-  <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/assets/css/style.css">
-  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-</head>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><!--# echo var="titel" default="opsjournal" --></title>
+    <meta name="description" content="<!--# echo var="beschreibung" default
+      -->">
+    <!-- Vorschau beim Teilen (Open Graph) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="opsjournal">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:url"
+      content="https://opsjournal.de<!--# echo var="request_uri" -->">
+    <meta property="og:title" content="<!--# echo var="titel" -->">
+    <meta property="og:description" content="<!--# echo var="beschreibung" -->">
+    <meta property="og:image"
+      content="https://opsjournal.de/assets/img/og-bild.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt"
+      content="opsjournal – Projekte aus meinem Homelab">
+    <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  </head>
 
-<body class="d-flex flex-column min-vh-100">
+  <body class="d-flex flex-column min-vh-100">
 
-  <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom sticky-top">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-        <img src="/assets/img/logo.svg" width="28" height="28" alt="">
-        opsjournal
-      </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#hauptnav"
-        aria-controls="hauptnav" aria-expanded="false" aria-label="Navigation öffnen">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="hauptnav">
-        <ul class="navbar-nav ms-auto">
+    <nav
+      class="navbar navbar-expand-md bg-body-tertiary border-bottom sticky-top">
+      <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+          <img src="/assets/img/logo-schiff.svg" width="50" height="40" alt>
+          <span class="marke"><span class="marke-ops">ops</span><span
+              class="marke-journal">journal</span></span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+          data-bs-target="#hauptnav"
+          aria-controls="hauptnav" aria-expanded="false"
+          aria-label="Navigation öffnen">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="hauptnav">
+          <ul class="navbar-nav ms-auto">
 
-          <!--# if expr="$seite = start" -->
-          <li class="nav-item"><a class="nav-link active" aria-current="page" href="/">Start</a></li>
-          <!--# else -->
-          <li class="nav-item"><a class="nav-link" href="/">Start</a></li>
-          <!--# endif -->
+            <!--# if expr="$seite = start" -->
+            <li class="nav-item"><a class="nav-link active" aria-current="page"
+                href="/">Start</a></li>
+            <!--# else -->
+            <li class="nav-item"><a class="nav-link" href="/">Start</a></li>
+            <!--# endif -->
 
-          <!--# if expr="$seite = projekte" -->
-          <li class="nav-item"><a class="nav-link active" aria-current="page" href="/projekte.html">Projekte</a></li>
-          <!--# else -->
-          <li class="nav-item"><a class="nav-link" href="/projekte.html">Projekte</a></li>
-          <!--# endif -->
+            <!--# if expr="$seite = projekte" -->
+            <li class="nav-item"><a class="nav-link active" aria-current="page"
+                href="/projekte.html">Projekte</a></li>
+            <!--# else -->
+            <li class="nav-item"><a class="nav-link"
+                href="/projekte.html">Projekte</a></li>
+            <!--# endif -->
 
-        </ul>
+          </ul>
+        </div>
       </div>
-    </div>
-  </nav>
+    </nav>

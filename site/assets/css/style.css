@@ -1,3 +1,115 @@
+/* Schrift für den Schriftzug (Cinzel, SIL Open Font License, lokal eingebunden) */
+@font-face {
+  font-family: "Cinzel";
+  src: url("/assets/fonts/cinzel-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Farben: Blau #4677c5 (Primär), Rostorange #b9672e (Sekundär).
+   Für kleinen Text die helleren Töne #7a9cd6 und #d08447 (Kontrast über 4,5 : 1). */
+[data-bs-theme="dark"] {
+  --bs-body-bg: #16191c;
+  --bs-body-bg-rgb: 22, 25, 28;
+  --bs-tertiary-bg: #1d2125;
+  --bs-tertiary-bg-rgb: 29, 33, 37;
+  --bs-secondary-bg: #23272b;
+  --bs-secondary-bg-rgb: 35, 39, 43;
+  --bs-body-color: #ece6d8;
+  --bs-body-color-rgb: 236, 230, 216;
+  --bs-emphasis-color: #f6f1e6;
+  --bs-emphasis-color-rgb: 246, 241, 230;
+  --bs-secondary-color: #a8a293;
+  --bs-secondary-color-rgb: 168, 162, 147;
+  --bs-border-color: #30353a;
+  --bs-heading-color: #f6f1e6;
+
+  --bs-primary: #4677c5;
+  --bs-primary-rgb: 70, 119, 197;
+  --bs-primary-text-emphasis: #7a9cd6;
+  --bs-link-color: #7a9cd6;
+  --bs-link-color-rgb: 122, 156, 214;
+  --bs-link-hover-color: #d08447;
+  --bs-link-hover-color-rgb: 208, 132, 71;
+  --bs-focus-ring-color: rgba(70, 119, 197, 0.4);
+}
+
+::selection {
+  background: rgba(185, 103, 46, 0.45);
+  color: #f6f1e6;
+}
+
 .artikel {
   max-width: 50rem;
+}
+
+/* Schriftzug in der Navbar */
+.marke {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.marke-ops { color: #4677c5; }
+.marke-journal { color: #b9672e; }
+
+/* Navigation: aktiver Link und Hover in Orange */
+.navbar {
+  --bs-navbar-color: #ece6d8;
+  --bs-navbar-hover-color: #d08447;
+  --bs-navbar-active-color: #d08447;
+}
+
+/* Buttons */
+.btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #3d69b0;
+  --bs-btn-border-color: #3d69b0;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #a35a26;
+  --bs-btn-hover-border-color: #a35a26;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #8a4b22;
+  --bs-btn-active-border-color: #8a4b22;
+  --bs-btn-focus-shadow-rgb: 70, 119, 197;
+}
+.btn-outline-secondary {
+  --bs-btn-color: #d08447;
+  --bs-btn-border-color: #b9672e;
+  --bs-btn-hover-color: #0f1113;
+  --bs-btn-hover-bg: #c06d33;
+  --bs-btn-hover-border-color: #c06d33;
+  --bs-btn-active-color: #0f1113;
+  --bs-btn-active-bg: #c06d33;
+  --bs-btn-active-border-color: #c06d33;
+  --bs-btn-focus-shadow-rgb: 185, 103, 46;
+}
+
+/* Badges (Technik-Schlagworte) in Orange */
+.badge.text-bg-secondary {
+  background-color: rgba(185, 103, 46, 0.18) !important;
+  color: #d08447 !important;
+  border: 1px solid rgba(185, 103, 46, 0.5);
+  font-weight: 500;
+}
+
+/* Projektkarten: Rahmen wird beim Überfahren orange */
+.card {
+  --bs-card-bg: #1d2125;
+  transition: border-color 0.15s ease-in-out;
+}
+.card:has(.stretched-link):hover,
+.card:has(.stretched-link:focus-visible) {
+  border-color: #b9672e;
+}
+
+/* Footer-Links */
+.link-secondary {
+  color: #a8a293 !important;
+}
+.link-secondary:hover,
+.link-secondary:focus-visible {
+  color: #d08447 !important;
 }
