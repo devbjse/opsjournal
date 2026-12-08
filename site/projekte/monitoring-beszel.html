@@ -1,0 +1,119 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Monitoring mit Beszel – opsjournal" -->
+<!--# set var="beschreibung" value="Schlankes Server- und Container-Monitoring mit Beszel: Hub, Agents, Unix-Socket statt Netzwerk und erste Erkenntnisse" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Monitoring mit Beszel</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">Monitoring mit Beszel</h1>
+    <p class="mb-4">
+      <span class="badge text-bg-secondary">Beszel</span>
+      <span class="badge text-bg-secondary">Docker</span>
+      <span class="badge text-bg-secondary">Docker Compose</span>
+      <span class="badge text-bg-secondary">Unraid</span>
+      <span class="badge text-bg-secondary">macvlan</span>
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+    <p>
+      Auslastung und Zustand meiner Server konnte ich nur in den einzelnen
+      Oberflächen nachsehen – jeweils als Momentaufnahme, ohne Verlauf und ohne
+      Überblick, welcher Container wie viele Ressourcen braucht.
+    </p>
+
+    <h2 class="h4 mt-5">Ziel</h2>
+    <ul>
+      <li>Ein zentrales Dashboard für alle Server</li>
+      <li>Verlauf von CPU, RAM, Festplatten, Netzwerk und Temperatur</li>
+      <li>Ressourcenverbrauch je Docker-Container</li>
+      <li>Festplatten-Gesundheit per S.M.A.R.T.</li>
+      <li>Schlank genug, dass das Monitoring selbst kaum Ressourcen kostet</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Umsetzung</h2>
+
+    <h3 class="h5 mt-4">Aufbau: Hub und Agents</h3>
+    <p>
+      Beszel besteht aus zwei Teilen: Der <strong>Hub</strong> ist die
+      Weboberfläche und speichert den Verlauf. Die <strong>Agents</strong> laufen
+      auf den überwachten Systemen und liefern die Messwerte. Bei mir läuft der Hub
+      als Container auf dem Hauptserver, Agents auf dem Hauptserver und auf einem
+      Mini-PC, der zweiter DNS-Server ist.
+    </p>
+
+    <h3 class="h5 mt-4">Agent auf dem Hauptserver</h3>
+    <p>
+      Der Agent läuft im Host-Netzwerk, damit er die Netzwerkstatistik des Hosts
+      selbst sieht und nicht nur die seines Containers. Den Docker-Socket bekommt er
+      nur lesend, um die Container auszuwerten. Zusätzliche Dateisysteme wie das
+      Cache-Laufwerk werden gezielt eingebunden, damit auch deren Belegung im
+      Dashboard erscheint.
+    </p>
+
+    <h3 class="h5 mt-4">Agent auf dem Mini-PC</h3>
+    <p>
+      Den zweiten Agent habe ich zuerst mit <code>docker run</code> gestartet und
+      dann auf Docker Compose umgestellt. Die Konfiguration liegt damit als Datei
+      vor, und der Container lässt sich jederzeit nachvollziehbar neu erstellen.
+    </p>
+
+    <h2 class="h4 mt-5">Probleme und Lösung</h2>
+
+    <h3 class="h5 mt-4">Hub erreicht den Agent auf demselben Server nicht</h3>
+    <p>
+      Die Container auf dem Hauptserver haben über macvlan eigene Adressen im Netz.
+      Eine bekannte Eigenheit von macvlan: Der Host selbst erreicht seine eigenen
+      macvlan-Container nicht zuverlässig. Hub (im macvlan) und Agent (im
+      Host-Netz) konnten deshalb nicht verlässlich übers Netzwerk miteinander
+      sprechen. Lösung: Beide Container teilen sich einen Ordner, und die
+      Verbindung läuft über eine <strong>Unix-Socket-Datei</strong> statt über das
+      Netzwerk. Der Agent auf dem Mini-PC wird dagegen ganz normal über das Netz
+      angesprochen.
+    </p>
+
+    <h3 class="h5 mt-4">Erster Fund: der größte Speicherfresser</h3>
+    <p>
+      Die Auswertung je Container zeigte sofort, wohin der Arbeitsspeicher geht:
+      Ein einzelner Dienst für Rechtschreibprüfung mit großen Sprachdaten belegte
+      rund 3 GB – mehr als die meisten anderen Container zusammen. Das ist die
+      wichtigste Stellschraube, falls der Speicher knapp wird.
+    </p>
+
+    <h3 class="h5 mt-4">Virtuelle Maschine mit Dauerlast</h3>
+    <p>
+      Eine VM für die Hausautomation hielt zwei fest zugewiesene CPU-Kerne
+      dauerhaft bei rund 100 %. Ein Abgleich mit den Mindestanforderungen des
+      Herstellers zeigte: Die VM hatte nur halb so viel RAM wie empfohlen. Ich habe
+      den RAM verdoppelt und die feste Kernzuordnung entfernt. Die erste Messung
+      danach zeigte eine deutlich geringere Gesamtlast des Servers; ob das dauerhaft
+      so bleibt, zeigt erst der Verlauf über mehrere Tage.
+    </p>
+
+    <h2 class="h4 mt-5">Ergebnis und Erkenntnisse</h2>
+    <ul>
+      <li>Ein Dashboard für alle Systeme, mit Verlauf statt Momentaufnahme.</li>
+      <li>Erst die Sicht je Container zeigt, wo Ressourcen tatsächlich hingehen.</li>
+      <li>macvlan hat Nebenwirkungen auf dem eigenen Host – ein Unix-Socket umgeht sie elegant.</li>
+      <li>Compose-Dateien statt <code>docker run</code>: Was als Datei vorliegt, lässt sich nachbauen.</li>
+      <li>Eine einzelne Messung ist noch kein Beweis – Verläufe sind die eigentliche Stärke des Monitorings.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Nächste Schritte</h2>
+    <ul>
+      <li>Alarme und Benachrichtigungen für CPU, RAM, Festplatten und Temperatur einrichten.</li>
+      <li>Weitere Festplatten in die Überwachung aufnehmen.</li>
+      <li>Den Hub auf ein zweites Gerät verlegen: Läuft er auf dem Hauptserver und fällt dieser aus, meldet niemand den Ausfall.</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
