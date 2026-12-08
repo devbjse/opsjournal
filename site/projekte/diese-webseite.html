@@ -1,0 +1,140 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Diese Webseite – opsjournal" -->
+<!--# set var="beschreibung" value="Statische Webseite im eigenen Homelab: nginx-Container in der DMZ, Reverse Proxy, Server Side Includes und Sicherheitsheader" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Diese Webseite</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">Diese Webseite</h1>
+    <p class="mb-4">
+      <span class="badge text-bg-secondary">nginx</span>
+      <span class="badge text-bg-secondary">Docker</span>
+      <span class="badge text-bg-secondary">DMZ</span>
+      <span class="badge text-bg-secondary">Reverse Proxy</span>
+      <span class="badge text-bg-secondary">SSI</span>
+      <span class="badge text-bg-secondary">CSP</span>
+      <span class="badge text-bg-secondary">Git</span>
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+    <p>
+      Ich wollte meine Homelab-Projekte zeigen – auf einer eigenen Seite, selbst
+      gehostet und selbst geschrieben. Kein Baukasten, kein CMS, keine Datenbank:
+      reines HTML, das ich verstehe und bis zur letzten Zeile kontrolliere.
+    </p>
+
+    <h2 class="h4 mt-5">Ziel</h2>
+    <ul>
+      <li>Statische Seite ohne Datenbank, sicher vom internen Netz getrennt</li>
+      <li>Navigation und Footer nur einmal pflegen, nicht auf jeder Seite</li>
+      <li>Keine Anfragen an fremde Server: keine CDNs, keine externen Schriften, kein Tracking</li>
+      <li>Moderne Sicherheitsheader von Anfang an</li>
+      <li>Jede Änderung nachvollziehbar in Git</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Umsetzung</h2>
+
+    <h3 class="h5 mt-4">Webserver in der DMZ</h3>
+    <p>
+      Die Seite läuft in einem eigenen <code>nginx:alpine</code>-Container mit
+      fester Adresse in der DMZ. Davor sitzt der Reverse Proxy, der das
+      Let's-Encrypt-Zertifikat hält und HTTPS übernimmt; intern spricht er mit
+      nginx über HTTP. Den Webordner bekommt der Container nur lesend, die
+      Konfiguration ebenfalls.
+    </p>
+    <p>
+      Zwei Alternativen habe ich verworfen: Der eingebaute statische Webserver des
+      Reverse Proxys war schon belegt, und ein vorhandener Server im internen Netz
+      hätte eine zusätzliche Firewall-Freigabe von der DMZ ins Infrastrukturnetz
+      gebraucht – genau die Art Loch, die die Segmentierung verhindern soll.
+    </p>
+
+    <h3 class="h5 mt-4">Bausteine mit Server Side Includes</h3>
+    <p>
+      Kopf mit Navigation und Footer liegen je einmal als Datei vor. nginx setzt
+      sie beim Ausliefern per SSI in jede Seite ein. Jede Seite setzt nur ein paar
+      Variablen; den aktiven Menüpunkt markiert nginx selbst:
+    </p>
+    <pre><code>&lt;!--# set var="seite" value="projekte" --&gt;
+&lt;!--# set var="titel" value="Projekte – opsjournal" --&gt;
+&lt;!--# include virtual="/partials/kopf.html" --&gt;
+…
+&lt;!--# include virtual="/partials/fuss.html" --&gt;</code></pre>
+    <p>
+      Der Ordner mit den Bausteinen ist als <code>internal</code> markiert: Direkt
+      aufgerufen liefert er 404, eingebunden funktioniert er.
+    </p>
+
+    <h3 class="h5 mt-4">Keine fremden Server</h3>
+    <p>
+      Bootstrap liegt lokal statt im CDN, es gibt keine externen Schriften und
+      kein Analytics. Besucherdaten verlassen damit meinen Server nicht. Die
+      <code>Referrer-Policy: no-referrer</code> sorgt dafür, dass auch beim Klick
+      auf externe Links nichts über die Herkunft verraten wird.
+    </p>
+
+    <h3 class="h5 mt-4">Sicherheitsheader</h3>
+    <p>
+      nginx verrät keine Versionsnummer mehr und setzt bei jeder Antwort – auch
+      bei Fehlerseiten – <code>X-Content-Type-Options</code>,
+      <code>X-Frame-Options</code>, <code>Referrer-Policy</code>,
+      <code>Permissions-Policy</code> und eine Content-Security-Policy, die nur
+      Inhalte von der eigenen Domain erlaubt. Einzige Ausnahme:
+      <code>data:</code> für Bilder, weil Bootstrap einige Symbole (etwa das
+      Hamburger-Menü) direkt im CSS mitbringt.
+    </p>
+
+    <h3 class="h5 mt-4">Arbeitsweise</h3>
+    <p>
+      Ich bearbeite die Dateien in VS Code direkt auf der Netzwerkfreigabe, die
+      nginx ausliefert. Das Projekt ist ein Git-Repository; nur der Unterordner
+      mit der Webseite geht an den Webserver, Konfiguration und Git-Daten nicht.
+      Commits gibt es für jede abgeschlossene Änderung.
+    </p>
+
+    <h2 class="h4 mt-5">Probleme und Lösung</h2>
+
+    <h3 class="h5 mt-4">Error 521 vom Reverse Proxy</h3>
+    <p>
+      Nach dem Anlegen der Proxy-Regel kam von außen nur ein Fehler 521. Ursache:
+      In der Regel war eingestellt, dass das Ziel TLS spricht. Der Proxy versuchte
+      also, mit nginx verschlüsselt zu reden – nginx lauscht intern aber nur auf
+      HTTP. Lösung: Die Option ausgeschaltet; HTTPS endet beim Proxy.
+    </p>
+
+    <h3 class="h5 mt-4">CSP-Meldung, die gar nicht von der Seite kam</h3>
+    <p>
+      Nach dem Einschalten der Content-Security-Policy meldete die Browser-Konsole
+      auf jeder Seite einen blockierten Inline-Style. Die Quelle war aber kein
+      eigenes Skript, sondern anonymer Code – typisch für Browser-Erweiterungen.
+      Statt zu raten, habe ich direkt geprüft, was der Server ausliefert:
+    </p>
+    <pre><code>curl.exe -s https://opsjournal.de/ | findstr /i "&lt;style style="</code></pre>
+    <p>
+      Kein Treffer auf keiner Seite: Die Seite enthält keinen Inline-Style, die
+      CSP blockiert genau das, was sie soll – nämlich Code einer Erweiterung.
+      Vorher hatte ich die beiden echten Inline-Styles (in einer Seite und in der
+      Netzgrafik) durch eine CSS-Klasse bzw. ein SVG-Element ersetzt.
+    </p>
+
+    <h2 class="h4 mt-5">Ergebnis und Erkenntnisse</h2>
+    <ul>
+      <li>Eine statische Seite braucht keinen schweren Unterbau – nginx und ein paar SSI-Befehle reichen.</li>
+      <li>Öffentliche Dienste gehören in die DMZ, auch wenn ein interner Server bequemer wäre.</li>
+      <li>Eine strenge CSP zwingt zu sauberem HTML: keine Inline-Styles, keine fremden Quellen.</li>
+      <li>Fehlermeldungen erst eingrenzen, dann beheben: Was liefert der Server wirklich aus?</li>
+      <li>Anonymität ist eine Designentscheidung, die man an vielen kleinen Stellen trifft – bis hin zur E-Mail-Adresse in den Git-Commits.</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
