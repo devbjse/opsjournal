@@ -113,3 +113,27 @@
 .link-secondary:focus-visible {
   color: #d08447 !important;
 }
+
+/* Schlagworte als Links zur Begriffsseite */
+a.badge.text-bg-secondary {
+  text-decoration: none;
+}
+a.badge.text-bg-secondary:hover,
+a.badge.text-bg-secondary:focus-visible {
+  background-color: rgba(185, 103, 46, 0.35) !important;
+  color: #f6f1e6 !important;
+}
+
+/* Begriffsseite */
+.begriffe dt {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-top: 1.75rem;
+  scroll-margin-top: 5rem;
+}
+.begriffe dt:target {
+  color: #d08447;
+}
+.begriffe dd {
+  margin-bottom: 0;
+}
