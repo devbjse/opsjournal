@@ -3,7 +3,7 @@
 <!--# set var="beschreibung" value="Aufteilung eines Heimnetzes in VLANs mit Zone-Based Firewall, IPv6 und redundantem DNS" -->
 <!--# include virtual="/partials/kopf.html" -->
 
-  <!-- ===== Inhalt (je Seite unterschiedlich) ===== -->
+<!-- ===== Inhalt (je Seite unterschiedlich) ===== -->
 <main class="flex-grow-1">
   <article class="container py-5" style="max-width: 50rem;">
 
@@ -24,11 +24,14 @@
     </p>
 
     <h2 class="h4 mt-5">Ausgangslage</h2>
-    <p>[ergänzen: Wie sah das Netz vorher aus, und warum wolltest du es aufteilen?]</p>
+    <p>Alle Geräte lagen in einem gemeinsamen Netz, ohne Trennung nach Zweck
+      oder Risiko. Ein unsicheres Gerät, etwa ein IoT-Gerät mit veralteter Firmware,
+      hätte damit ungehindert Server und Arbeitsrechner erreichen können.
+      Das wollte ich ändern.</p>
 
     <h2 class="h4 mt-5">Ziel</h2>
     <ul>
-      <li>Geräte nach Zweck und Vertrauensstufe trennen</li>
+      <li>Geräte nach Zweck und Risiko trennen</li>
       <li>Zwischen den Netzen nur erlauben, was ausdrücklich gebraucht wird</li>
       <li>Öffentlich erreichbare Dienste vom internen Netz isolieren</li>
       <li>IPv4 und IPv6 gleichwertig absichern (Dual-Stack)</li>
@@ -40,33 +43,73 @@
     <div class="table-responsive">
       <table class="table table-sm">
         <thead>
-          <tr><th>Netz</th><th>Inhalt</th></tr>
+          <tr>
+            <th>Netz</th>
+            <th>Inhalt</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Infrastruktur</td><td>Server, Container, VMs, DNS</td></tr>
-          <tr><td>Clients</td><td>Endgeräte im Haushalt</td></tr>
-          <tr><td>Homeoffice</td><td>Arbeitsgeräte</td></tr>
-          <tr><td>IoT</td><td>Smart-Home-Geräte</td></tr>
-          <tr><td>Gäste</td><td>Gastzugang</td></tr>
-          <tr><td>Eingeschränkte Clients</td><td>[ergänzen: Was ist hier eingeschränkt?]</td></tr>
-          <tr><td>Drucken &amp; Scannen</td><td>Drucker, Scanner</td></tr>
-          <tr><td>Labor</td><td>Testserver, Windows-AD-Testumgebung</td></tr>
-          <tr><td>DMZ</td><td>Reverse Proxy und öffentliche Webdienste</td></tr>
+          <tr>
+            <td>Infrastruktur</td>
+            <td>Server, Container, VMs, DNS</td>
+          </tr>
+          <tr>
+            <td>Clients</td>
+            <td>Endgeräte im Haushalt</td>
+          </tr>
+          <tr>
+            <td>Homeoffice</td>
+            <td>Arbeitsgeräte</td>
+          </tr>
+          <tr>
+            <td>IoT</td>
+            <td>Smart-Home-Geräte</td>
+          </tr>
+          <tr>
+            <td>Gäste</td>
+            <td>Gastzugang</td>
+          </tr>
+          <tr>
+            <td>Drucken &amp; Scannen</td>
+            <td>Drucker, Scanner</td>
+          </tr>
+          <tr>
+            <td>Labor</td>
+            <td>Testserver, Windows-AD-Testumgebung</td>
+          </tr>
+          <tr>
+            <td>DMZ</td>
+            <td>Reverse Proxy und öffentliche Webdienste</td>
+          </tr>
         </tbody>
       </table>
     </div>
 
+    <figure class="figure my-4 w-100">
+      <a href="/assets/img/netzsegmentierung.drawio.svg" target="_blank" rel="noopener">
+        <img src="/assets/img/netzsegmentierung.drawio.svg" class="figure-img img-fluid w-100"
+          alt="Logische Darstellung der Netzzonen: Internet über die Firewall nur auf Port 80 und 443 zur DMZ; Clients, Homeoffice und Gäste erreichen DNS in der Infrastruktur nur auf Port 53">
+      </a>
+      <figcaption class="figure-caption">
+        Netzzonen und erlaubte Verbindungen (vereinfacht, zum Vergrößern anklicken)
+      </figcaption>
+    </figure>
+
     <h3 class="h5 mt-4">Firewall</h3>
     <p>
-      Jedes Netz ist eine eigene Zone der Zone-Based Firewall. Nur die Labornetze
-      teilen sich eine Zone. Zwischen den Zonen wird standardmäßig alles verworfen und
-      protokolliert. Durch kommt nur, was eine Allow-Policy freigibt. Von außen ist
+      Jedes Netz ist eine eigene Zone der Zone-Based Firewall. Nur die
+      Labornetze
+      teilen sich eine Zone. Zwischen den Zonen wird standardmäßig alles
+      verworfen und
+      protokolliert. Durch kommt nur, was eine Allow-Policy freigibt. Von außen
+      ist
       nur der Reverse Proxy in der DMZ auf den Ports 80 und 443 erreichbar.
     </p>
 
     <h3 class="h5 mt-4">Switch-Ports</h3>
     <p>
-      Endgeräte-Ports lassen nur ihr eigenes Netz durch, getaggte VLANs sind dort
+      Endgeräte-Ports lassen nur ihr eigenes Netz durch, getaggte VLANs sind
+      dort
       gesperrt. Nur Uplinks, Access Points und der Virtualisierungshost erhalten
       getaggte VLANs.
     </p>
@@ -75,15 +118,18 @@
     <p>
       Zwei AdGuard-Home-Instanzen auf getrennter Hardware filtern DNS und
       synchronisieren ihre Konfiguration. Fällt der Hauptserver aus, bleibt DNS
-      erreichbar. Jedes Client-Netz darf die DNS-Server nur auf Port 53 erreichen,
-      mit getrennten Regeln für IPv4 und IPv6.
+      erreichbar. Clients, Homeoffice und Gäste dürfen die DNS-Server nur auf
+      Port 53 erreichen, mit getrennten Regeln für IPv4 und IPv6.
     </p>
 
     <h3 class="h5 mt-4">IPv6</h3>
     <p>
-      Der Anschluss liefert ein dynamisches /56-Präfix. Jedes Netz bekommt daraus ein
-      eigenes /64, die Clients bilden ihre Adressen per SLAAC. Weil sich das Präfix
-      ändern kann, haben die Netze zusätzlich stabile ULA-Adressen. Interne Dienste
+      Der Anschluss liefert ein dynamisches /56-Präfix. Jedes Netz bekommt
+      daraus ein
+      eigenes /64, die Clients bilden ihre Adressen per SLAAC. Weil sich das
+      Präfix
+      ändern kann, haben die Netze zusätzlich stabile ULA-Adressen. Interne
+      Dienste
       wie DNS sind über diese ULA-Adressen erreichbar.
     </p>
 
@@ -91,12 +137,17 @@
 
     <h3 class="h5 mt-4">Endgerät in allen Netzen gleichzeitig</h3>
     <p>
-      Ein PC erreichte einen DNS-Server über IPv6 nicht, obwohl die Firewall-Regel
-      stimmte. Die Analyse mit <code>ipconfig /all</code> und <code>route print -6</code>
+      Ein PC erreichte einen DNS-Server über IPv6 nicht, obwohl die
+      Firewall-Regel
+      stimmte. Die Analyse mit <code>ipconfig /all</code> und <code>route print
+        -6</code>
       zeigte Adressen aus mehreren Netzen und eine direkte Route ins
-      Infrastrukturnetz. Ursache: Der Switch-Port ließ alle getaggten VLANs durch.
-      Der PC empfing die Router Advertisements aller Netze und versuchte, das Ziel
-      direkt statt über das Gateway zu erreichen. Lösung: Getaggte VLANs auf allen
+      Infrastrukturnetz. Ursache: Der Switch-Port ließ alle getaggten VLANs
+      durch.
+      Der PC empfing die Router Advertisements aller Netze und versuchte, das
+      Ziel
+      direkt statt über das Gateway zu erreichen. Lösung: Getaggte VLANs auf
+      allen
       Endgeräte-Ports gesperrt. Danach hatte der PC nur noch Adressen aus seinem
       eigenen Netz, und DNS über IPv6 funktionierte.
     </p>
@@ -104,8 +155,10 @@
     <h3 class="h5 mt-4">Firewall-Regeln galten nur für IPv4</h3>
     <p>
       Die Auswertung der Firewall-Dumps (<code>iptables-save</code>,
-      <code>ip6tables-save</code>, <code>ipset list</code>) zeigte: Die Adressgruppe
-      der DNS-Server enthielt nur IPv4-Adressen. Die DNS-Regeln wirkten deshalb für
+      <code>ip6tables-save</code>, <code>ipset list</code>) zeigte: Die
+      Adressgruppe
+      der DNS-Server enthielt nur IPv4-Adressen. Die DNS-Regeln wirkten deshalb
+      für
       IPv6 nicht. Lösung: Eine eigene IPv6-Adressgruppe mit den ULA-Adressen der
       DNS-Server angelegt und je Netz eine IPv6-Regel auf Port 53 erstellt. Jede
       Regel wurde im Dump und mit <code>nslookup</code> aus dem jeweiligen Netz
@@ -114,21 +167,30 @@
 
     <h3 class="h5 mt-4">Smart-Home-Steuerung über Netzgrenzen</h3>
     <p>
-      Eine Integration erkannte ein Gerät in einem anderen Netz per mDNS und nutzte
+      Eine Integration erkannte ein Gerät in einem anderen Netz per mDNS und
+      nutzte
       danach dessen IPv6-Adresse, die Verbindung brach ab. Mit
-      <code>tcpdump</code> am Gateway ließ sich zeigen, dass die Pakete das Zielnetz
-      nie erreichten: Die Firewall verwarf sie. Lösung zunächst: eine eng gefasste
-      Regel (Quelle per MAC, Ziel per IPv6-Interface-ID, nur die benötigten Ports).
+      <code>tcpdump</code> am Gateway ließ sich zeigen, dass die Pakete das
+      Zielnetz
+      nie erreichten: Die Firewall verwarf sie. Lösung zunächst: eine eng
+      gefasste
+      Regel (Quelle per MAC, Ziel per IPv6-Interface-ID, nur die benötigten
+      Ports).
       Am Ende wurde das Gerät ins passende Netz verschoben.
     </p>
 
     <h2 class="h4 mt-5">Ergebnis und Erkenntnisse</h2>
     <ul>
       <li>Jedes Netz kommuniziert nur über ausdrücklich freigegebene Wege.</li>
-      <li>IPv6 braucht eigene Regeln und Adressgruppen. Eine funktionierende IPv4-Regel sagt nichts über IPv6.</li>
-      <li>Bei dynamischen Präfixen gehören interne Dienste auf ULA-Adressen.</li>
-      <li>Port-Profile sind Teil der Segmentierung: Ein falsch konfigurierter Port hebelt sie aus.</li>
-      <li>Jede Änderung wurde gemessen (<code>tcpdump</code>, Firewall-Dumps, Tests aus dem jeweiligen Netz), statt sich auf die Oberfläche zu verlassen.</li>
+      <li>IPv6 braucht eigene Regeln und Adressgruppen. Eine funktionierende
+        IPv4-Regel sagt nichts über IPv6.</li>
+      <li>Bei dynamischen Präfixen gehören interne Dienste auf
+        ULA-Adressen.</li>
+      <li>Port-Profile sind Teil der Segmentierung: Ein falsch konfigurierter
+        Port hebelt sie aus.</li>
+      <li>Jede Änderung wurde gemessen (<code>tcpdump</code>, Firewall-Dumps,
+        Tests aus dem jeweiligen Netz), statt sich auf die Oberfläche zu
+        verlassen.</li>
     </ul>
 
   </article>

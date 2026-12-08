@@ -4,40 +4,58 @@
 <!--# include virtual="/partials/kopf.html" -->
 
   <!-- ===== Inhalt (je Seite unterschiedlich) ===== -->
-  <main class="flex-grow-1">
+<main class="flex-grow-1">
 
-    <!-- Einstieg -->
-    <section class="py-5">
-      <div class="container">
-        <h1 class="display-5 fw-bold">Homelab &amp; Infrastruktur</h1>
-        <p class="lead col-lg-8">
-          Kurzer Text: Was ist das hier, was betreibst du, was willst du zeigen.
-        </p>
-        <a class="btn btn-primary" href="/projekte.html">Zu den Projekten</a>
-      </div>
-    </section>
+  <!-- Einstieg -->
+  <section class="py-5">
+    <div class="container">
+      <h1 class="display-5 fw-bold">Homelab &amp; Infrastruktur</h1>
+      <p class="lead col-lg-8">
+        Hi! Ich mache gerade meine Umschulung zum Fachinformatiker für
+        Systemintegration – und zu Hause steht das passende Spielfeld: mein Homelab.
+        Hier zeige ich, was ich dort aufbaue, was dabei schiefgeht und wie ich es löse.
+      </p>
+      <p class="col-lg-8">
+        Keine Hochglanz-Anleitungen, sondern echte Projekte mit Messungen,
+        Fehlersuche und den Erkenntnissen, die hängen geblieben sind. Vielleicht ist
+        etwas für dich dabei – egal ob du selbst ein Homelab betreibst oder gerade in
+        derselben Ausbildung steckst.
+      </p>
+      <a class="btn btn-primary" href="/projekte.html">Zu den Projekten</a>
+    </div>
+  </section>
 
-    <!-- Kenntnisse -->
-    <section class="py-5 bg-body-secondary">
-      <div class="container">
-        <h2 class="mb-4">Kenntnisse</h2>
-        <div class="row g-4">
-          <div class="col-md-4">
-            <h3 class="h5">Netzwerk</h3>
-            <p>VLANs, Firewall, IPv6 …</p>
-          </div>
-          <div class="col-md-4">
-            <h3 class="h5">Virtualisierung &amp; Container</h3>
-            <p>Unraid, Docker, VMs …</p>
-          </div>
-          <div class="col-md-4">
-            <h3 class="h5">Dienste &amp; Sicherheit</h3>
-            <p>Reverse Proxy, SSO, Monitoring …</p>
-          </div>
+  <!-- Was läuft -->
+  <section class="py-5 bg-body-secondary">
+    <div class="container">
+      <h2 class="mb-4">Was in meinem Homelab läuft</h2>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <h3 class="h5">Netzwerk</h3>
+          <p>
+            Segmentiertes Heimnetz mit VLANs und Zone-Based Firewall,
+            IPv4 und IPv6 im Dual-Stack, Fernzugriff per WireGuard-VPN.
+          </p>
+        </div>
+        <div class="col-md-4">
+          <h3 class="h5">Server &amp; Virtualisierung</h3>
+          <p>
+            Unraid-Server mit Docker-Containern und VMs, dazu ein
+            Proxmox-Testserver für Laborumgebungen wie ein Windows-AD.
+          </p>
+        </div>
+        <div class="col-md-4">
+          <h3 class="h5">Dienste &amp; Sicherheit</h3>
+          <p>
+            Reverse Proxy mit Let's-Encrypt-Zertifikaten, Single Sign-On mit
+            Authentik, redundantes DNS mit AdGuard Home, Monitoring mit Beszel
+            und Backups mit Duplicati.
+          </p>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-  </main>
+</main>
 
 <!--# include virtual="/partials/fuss.html" -->
