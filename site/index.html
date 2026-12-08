@@ -1,32 +1,7 @@
-<!doctype html>
-<html lang="de" data-bs-theme="dark">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>opsjournal – Homelab &amp; Infrastruktur</title>
-  <meta name="description" content="Projekte und Erfahrungen aus meinem Homelab">
-  <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/assets/css/style.css">
-</head>
-<body class="d-flex flex-column min-vh-100">
-
-  <!-- ===== Navigation (auf jeder Seite gleich) ===== -->
-  <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom sticky-top">
-    <div class="container">
-      <a class="navbar-brand fw-semibold" href="/">opsjournal</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-              data-bs-target="#hauptnav" aria-controls="hauptnav"
-              aria-expanded="false" aria-label="Navigation öffnen">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="hauptnav">
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a class="nav-link active" aria-current="page" href="/">Start</a></li>
-          <li class="nav-item"><a class="nav-link" href="/projekte.html">Projekte</a></li>
-        </ul>
-      </div>
-    </div>
-  </nav>
+<!--# set var="seite" value="start" -->
+<!--# set var="titel" value="opsjournal – Homelab & Infrastruktur" -->
+<!--# set var="beschreibung" value="Projekte und Erfahrungen aus meinem Homelab" -->
+<!--# include virtual="/partials/kopf.html" -->
 
   <!-- ===== Inhalt (je Seite unterschiedlich) ===== -->
   <main class="flex-grow-1">
@@ -65,14 +40,4 @@
 
   </main>
 
-  <!-- ===== Footer (auf jeder Seite gleich) ===== -->
-  <footer class="py-4 border-top">
-    <div class="container d-flex justify-content-between small text-body-secondary">
-      <span>opsjournal.de</span>
-      <a class="link-secondary" href="/impressum.html">Impressum</a>
-    </div>
-  </footer>
-
-  <script src="/assets/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<!--# include virtual="/partials/fuss.html" -->

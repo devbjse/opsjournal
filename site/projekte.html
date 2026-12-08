@@ -1,0 +1,41 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Projekte – opsjournal" -->
+<!--# set var="beschreibung" value="Übersicht meiner Homelab-Projekte" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<!-- ===== Inhalt (je Seite unterschiedlich) ===== -->
+<main class="flex-grow-1">
+  <section class="container py-5">
+
+    <h1 class="mb-2">Projekte</h1>
+    <p class="lead mb-5">Was ich in meinem Homelab aufgebaut habe und was ich dabei gelernt habe.</p>
+
+    <div class="row g-4">
+
+      <!-- Eine Karte pro Projekt -->
+      <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="card-title h5">
+              <a href="/projekte/netzsegmentierung.html" class="stretched-link text-decoration-none">
+                Netzsegmentierung mit VLANs
+              </a>
+            </h2>
+            <p class="card-text">
+              Heimnetz nach Zweck aufgeteilt, Zone-Based Firewall, IPv6 im Dual-Stack und redundantes DNS.
+            </p>
+          </div>
+          <div class="card-footer">
+            <span class="badge text-bg-secondary">UniFi</span>
+            <span class="badge text-bg-secondary">Firewall</span>
+            <span class="badge text-bg-secondary">IPv6</span>
+          </div>
+        </div>
+      </div>
+      <!-- Ende Karte -->
+
+    </div>
+  </section>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
