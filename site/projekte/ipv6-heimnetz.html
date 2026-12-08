@@ -1,0 +1,147 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="IPv6 im Heimnetz – opsjournal" -->
+<!--# set var="beschreibung" value="Dual-Stack mit wechselndem Präfix: ULA für stabile Adressen, eigene DNS-Server per Router Advertisement, IPv6-Firewall je VLAN und was beim Testen schiefging" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">IPv6 im Heimnetz</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">IPv6 im Heimnetz</h1>
+    <p class="mb-4">
+      <span class="badge text-bg-secondary">IPv6</span>
+      <span class="badge text-bg-secondary">SLAAC</span>
+      <span class="badge text-bg-secondary">ULA</span>
+      <span class="badge text-bg-secondary">UniFi</span>
+      <span class="badge text-bg-secondary">ip6tables</span>
+      <span class="badge text-bg-secondary">tcpdump</span>
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+    <p>
+      Mein Glasfaseranschluss liefert neben IPv4 auch IPv6: Der Router bekommt per
+      Prefix Delegation ein /56 und verteilt daraus je ein /64 an die VLANs. Die Geräte
+      bilden ihre Adressen selbst (SLAAC). Das lief sofort – und genau deshalb hatte
+      ich IPv6 lange nicht im Blick. Beim genaueren Hinsehen zeigten sich drei Probleme:
+    </p>
+    <ul>
+      <li>Das Präfix vom Anbieter ist <strong>dynamisch</strong>. Ändert es sich, ändern sich alle globalen Adressen im Haus.</li>
+      <li>Die Router Advertisements verteilten als IPv6-DNS <strong>externe Server</strong>. IPv6-fähige Geräte konnten so meine eigenen DNS-Server mit Filter umgehen.</li>
+      <li>Ob die Firewall zwischen den VLANs für IPv6 genauso trennt wie für IPv4, hatte ich nie geprüft.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Ziel</h2>
+    <ul>
+      <li>Dual-Stack in allen Netzen, die Internet brauchen</li>
+      <li>Stabile interne Adressen, unabhängig vom Präfix des Anbieters</li>
+      <li>Die eigenen DNS-Server auch über IPv6 – mit derselben Filterung wie über IPv4</li>
+      <li>Firewall-Regeln, die für IPv4 und IPv6 dasselbe erlauben und verbieten</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Umsetzung</h2>
+
+    <h3 class="h5 mt-4">Bestandsaufnahme am Gateway</h3>
+    <p>
+      Bevor ich etwas geändert habe, habe ich gemessen: per SSH am Gateway mit
+      <code>ip -6 addr</code> und <code>ip -6 route</code>, und mit
+      <code>tcpdump</code> die Router Advertisements je VLAN mitgeschnitten. Darin
+      steht alles, was ein Client lernt: Präfixe, MTU und – in der RDNSS-Option – die
+      DNS-Server. So war schwarz auf weiß sichtbar, welches Netz welche DNS-Server
+      angekündigt bekam.
+    </p>
+
+    <h3 class="h5 mt-4">Stabile Adressen mit ULA</h3>
+    <p>
+      Gegen das wechselnde Präfix hilft eine zweite, private Adresse: Jedes VLAN
+      bekommt zusätzlich ein ULA-Präfix (<code>fdxx:…</code>), das sich nie ändert.
+      Clients bilden daraus per SLAAC eine zweite Adresse. Interne Dienste wie die
+      DNS-Server bekommen eine feste ULA und sind darüber dauerhaft erreichbar, egal
+      was der Anbieter macht. Ein Stolperstein in der Oberfläche: Einzutragen ist eine
+      <em>Host-Adresse</em> wie <code>fdxx:…::1/64</code>, nicht das Netzpräfix – sonst
+      warnt der Router, dass Clients ihre IPv6-Verbindung verlieren können.
+    </p>
+
+    <h3 class="h5 mt-4">Eigene DNS-Server per Router Advertisement</h3>
+    <p>
+      Meine beiden DNS-Server laufen auf zwei verschiedenen Geräten, damit DNS auch bei
+      einem Neustart weiterläuft. Beide haben jetzt eine feste ULA. In jedem
+      Client-VLAN habe ich die angekündigten IPv6-DNS-Server auf genau diese zwei
+      Adressen umgestellt und danach erneut mitgeschnitten: Im Router Advertisement
+      standen nur noch die eigenen Server.
+    </p>
+    <p>
+      Netze für IoT, Drucker und die DMZ bleiben bewusst beim DNS des Gateways, der
+      verschlüsselt (DNS over HTTPS) weiterleitet. Dort brauche ich keine Filterung,
+      aber auch keine zusätzlichen Freigaben ins Infrastrukturnetz.
+    </p>
+
+    <h3 class="h5 mt-4">Firewall: die Lücke in den Adressgruppen</h3>
+    <p>
+      Die Auswertung der Firewall-Dumps (<code>ip6tables-save</code> und
+      <code>ipset list</code>) brachte das eigentliche Problem ans Licht: Die
+      bestehenden DNS-Freigaben zielten auf eine Adressgruppe, deren IPv6-Teil
+      <strong>leer</strong> war. Die Regeln galten also nur für IPv4. Für IPv6 habe ich
+      je Client-VLAN eine eigene Regel angelegt: nur Port 53, nur zu den zwei ULAs der
+      DNS-Server. Von außen bleibt IPv6 komplett zu – außer Antworten auf Verbindungen,
+      die von innen aufgebaut wurden.
+    </p>
+
+    <h2 class="h4 mt-5">Probleme und Lösung</h2>
+
+    <h3 class="h5 mt-4">Ein Test, der zu gut lief</h3>
+    <p>
+      Der erste DNS-Test aus dem Client-Netz klappte sofort – ohne dass ich eine Regel
+      angelegt hatte. Statt mich zu freuen, habe ich nachgesehen, warum: Ganz oben in
+      der Regelkette stand eine ältere Freigabe für eine Handvoll Geräte, darunter mein
+      Test-PC. Der Test sagte also nur etwas über diese Geräte aus, nicht über das Netz.
+      Erst ein Test aus einem anderen VLAN zeigte, dass die Regel tatsächlich fehlte.
+    </p>
+
+    <h3 class="h5 mt-4">Eine Regel ohne Port-Einschränkung</h3>
+    <p>
+      Bei einer der neuen Regeln fehlte im Dump die Port-Liste – sie gab also alle Ports
+      der DNS-Server frei, nicht nur Port 53. Aufgefallen ist das nur, weil ich nach dem
+      Anlegen jede Regel im Dump gegengelesen habe. Nach der Korrektur stand Port 53
+      wieder als einzige Freigabe drin.
+    </p>
+
+    <h3 class="h5 mt-4">Ein PC in allen Netzen gleichzeitig</h3>
+    <p>
+      An einem Arbeitsplatz-PC schlug DNS über IPv6 fehl, obwohl die Regel stimmte.
+      <code>ipconfig /all</code> zeigte Adressen aus mehreren VLANs, und
+      <code>route print -6</code> eine Route ins Infrastrukturnetz direkt über die
+      Netzwerkkarte statt über das Gateway. Ursache: Der Switch-Port ließ alle VLANs
+      getaggt durch. Der PC empfing dadurch die Router Advertisements sämtlicher Netze
+      und hielt das Infrastrukturnetz für lokal erreichbar. Nach der Umstellung des
+      Ports auf „getaggte VLANs blockieren“ hatte der PC nur noch seine eigenen Adressen,
+      und DNS funktionierte. Danach habe ich alle Endgeräte-Ports so eingestellt; nur
+      Uplinks, Access Points und der Server bekommen weiterhin alle VLANs.
+    </p>
+
+    <h2 class="h4 mt-5">Ergebnis und Erkenntnisse</h2>
+    <ul>
+      <li>Alle Client-Netze nutzen auch über IPv6 die eigenen DNS-Server – mit Filter, ohne Umweg nach außen.</li>
+      <li>Interne Dienste hängen an festen ULAs, nicht am Präfix des Anbieters.</li>
+      <li>Die Firewall trennt für IPv6 genauso wie für IPv4.</li>
+      <li>Eine Adressgruppe ist erst richtig, wenn beide Teile – IPv4 und IPv6 – stimmen.</li>
+      <li>Ein erfolgreicher Test ist nur so viel wert wie das Gerät, mit dem man testet. Ausnahmeregeln können ihn wertlos machen.</li>
+      <li>IPv6 macht Konfigurationsfehler sichtbar, die unter IPv4 jahrelang unbemerkt bleiben – wie ein zu offener Switch-Port.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Nächste Schritte</h2>
+    <ul>
+      <li>Die DNS-Regel mit einem Gerät außerhalb aller Ausnahmen gegenprüfen und den Zähler der Regel lesen.</li>
+      <li>IPv6 durch den VPN-Tunnel für alle Clients einrichten (bisher nur am Test-Client).</li>
+      <li>Firewall-Policies mit Namen und Zweck dokumentieren, damit Ausnahmen nicht wieder überraschen.</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
