@@ -11,6 +11,12 @@
       Die Schlagworte über den Projekten kurz erklärt. Ein Klick auf ein Schlagwort
       in einem Projekt führt direkt hierher.
     </p>
+    <h2 class="h5 mt-4" id="opsjournal">opsjournal <span class="text-body-secondary fw-normal">– Operations Journal</span></h2>
+    <p class="mb-5">
+      Der Name dieser Seite. „Ops“ steht für Operations, also den Betrieb von IT-Systemen.
+      Hier halte ich fest, wie ich mein Homelab aufbaue und betreibe, was dabei schiefgeht
+      und was ich daraus lerne.
+    </p>
 
     <dl class="begriffe">
       <dt id="beszel">Beszel</dt>
@@ -40,6 +46,9 @@
       <dt id="git">Git</dt>
       <dd>Versionsverwaltung: Jede Änderung wird als Commit gespeichert. So bleibt nachvollziehbar, was sich wann geändert hat, und jeder Stand lässt sich wiederherstellen.</dd>
 
+      <dt id="home-assistant">Home Assistant</dt>
+      <dd>Open-Source-Software für die Hausautomation. Bindet Geräte verschiedener Hersteller über Integrationen ein und steuert sie lokal, zum Beispiel per Automation, die auf den Zustand eines Geräts reagiert.</dd>
+
       <dt id="ip6tables">ip6tables</dt>
       <dd>Linux-Werkzeug für die Paketfilterregeln von IPv6. Mit <code>ip6tables-save</code> lässt sich die komplette Regelmenge eines Systems auslesen und prüfen.</dd>
 
@@ -48,6 +57,9 @@
 
       <dt id="macvlan">macvlan</dt>
       <dd>Docker-Netzwerkmodus, bei dem ein Container eine eigene MAC- und IP-Adresse im Netz bekommt, als wäre er ein eigenes Gerät. Eigenheit: Der Server selbst erreicht seine eigenen macvlan-Container nicht ohne Weiteres.</dd>
+
+      <dt id="mdns">mDNS <span class="text-body-secondary fw-normal">– Multicast DNS</span></dt>
+      <dd>Geräte kündigen sich und ihre Dienste selbst im lokalen Netz an, ohne zentralen DNS-Server (auch Zeroconf oder Bonjour). Die Ankündigungen bleiben im eigenen Netz und kommen ohne Weiterleitung nicht über VLAN-Grenzen.</dd>
 
       <dt id="nginx">nginx</dt>
       <dd>Verbreiteter Webserver, der hier die Seiten dieser Webseite ausliefert. Er kann auch als Reverse Proxy arbeiten.</dd>

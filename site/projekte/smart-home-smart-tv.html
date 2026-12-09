@@ -1,0 +1,153 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Smart Home und Smart-TV – opsjournal" -->
+<!--# set var="beschreibung" value="Eine Smart-Home-Automation fällt aus, weil die TV-Integration plötzlich IPv6 nutzt: Fehlersuche mit Ping und tcpdump, eine Firewall-Regel auf die Interface-ID und warum der TV am Ende umgezogen ist" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Smart Home und Smart-TV</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">Smart Home und Smart-TV</h1>
+    <p class="mb-4">
+      <a class="badge text-bg-secondary" href="/begriffe.html#home-assistant">Home Assistant</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#ipv6" title="Internet Protocol Version 6">IPv6</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#mdns" title="Multicast DNS">mDNS</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#firewall">Firewall</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#vlan" title="Virtual LAN">VLAN</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#tcpdump">tcpdump</a>
+    </p>
+
+    <p class="text-body-secondary">
+      Teil 1: Fehlersuche und Zwischenlösung. Der geplante Umzug des TV ins IoT-Netz folgt in Teil 2.
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+    <p>
+      Home Assistant läuft bei mir als VM auf dem Hauptserver im Infrastrukturnetz.
+      Eine Automation reagiert auf den Smart-TV im Wohnzimmer und schaltet passende
+      Steckdosen. Der TV hing im Client-Netz der Familie, also in einem anderen VLAN.
+      Gesteuert wird er über die Integration <em>Android TV Remote</em>, die den TV
+      selbst im Netz gefunden hatte.
+    </p>
+    <p>
+      Irgendwann war die TV-Entität „nicht verfügbar“, und die Automation lief ins
+      Leere. In der Konfiguration der Integration stand statt der IPv4-Adresse des TV
+      plötzlich eine <strong>IPv6-Adresse</strong>. Trug ich die IPv4-Adresse wieder
+      ein, lief alles – bis zum nächsten Wechsel.
+    </p>
+
+    <h2 class="h4 mt-5">Ziel</h2>
+    <ul>
+      <li>Verstehen, warum die Verbindung über IPv6 scheitert, statt nur die Adresse zurückzusetzen</li>
+      <li>Eine Lösung, die nur das freigibt, was die Steuerung wirklich braucht</li>
+      <li>Die Automation stabil, auch wenn die Integration die Adresse wieder wechselt</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Fehlersuche</h2>
+
+    <h3 class="h5 mt-4">Woher kommt die IPv6-Adresse?</h3>
+    <p>
+      Der TV kündigt sich per mDNS (Zeroconf) im Netz an, und Home Assistant übernimmt
+      die angekündigte Adresse. Ein ähnliches Muster ist bei Home Assistant als Fehler
+      gemeldet: Geräte melden per Zeroconf neben der IPv4- auch eine IPv6-Adresse, und
+      die Integration übernimmt dann die falsche. Laut Entwickler liegt das an den
+      Geräten selbst, nicht an der Integration. Die eigentliche Frage war damit: Warum
+      ist der TV über IPv6 nicht erreichbar?
+    </p>
+
+    <h3 class="h5 mt-4">Ping über IPv4 und IPv6</h3>
+    <p>
+      Vom Terminal in Home Assistant aus antwortete der TV per IPv4 sofort, im Schnitt
+      in 2,6 ms. Der Ping auf seine globale IPv6-Adresse dagegen: 100&nbsp;% Paketverlust.
+    </p>
+
+    <h3 class="h5 mt-4">Wo bleiben die Pakete hängen?</h3>
+    <p>
+      Um zu sehen, ob die Pakete überhaupt im Netz des TV ankommen, habe ich am Gateway
+      auf der Schnittstelle dieses VLANs mitgeschnitten, gefiltert auf Echo-Requests:
+    </p>
+    <pre><code>tcpdump -i &lt;vlan-schnittstelle&gt; 'icmp6 and ip6[40] == 128'</code></pre>
+    <p>
+      Während des Pings: <strong>nichts</strong>. Die Pakete kamen also gar nicht erst
+      im VLAN des TV an, sie wurden vorher verworfen. Der TV war nicht schuld.
+    </p>
+
+    <h3 class="h5 mt-4">Die Ursache: Firewall nur für IPv4 gedacht</h3>
+    <p>
+      Zwischen meinen VLANs ist alles verboten, was keine Regel ausdrücklich erlaubt.
+      Über IPv4 kam Home Assistant zum TV durch, für IPv6 gab es keine passende
+      Freigabe vom Infrastruktur- ins Client-Netz. Solange die Integration IPv4 nutzte, fiel das nicht auf. Mit IPv6 griff
+      das „Verbieten“ der Firewall genau so, wie es soll.
+    </p>
+
+    <h2 class="h4 mt-5">Zwischenlösung: Regel auf die Interface-ID</h2>
+    <p>
+      Eine IPv6-Regel auf die Adresse des TV hat einen Haken: Das Präfix vom Anbieter
+      ist dynamisch, die Adresse ändert sich also irgendwann. Die Firewall erlaubt aber
+      als Ziel eine <strong>Interface-ID</strong>, also nur den hinteren Teil der
+      Adresse mit einer Maske:
+    </p>
+    <pre><code>::xxxx:xxxx:xxxx:xxxx/::ffff:ffff:ffff:ffff</code></pre>
+    <p>
+      Damit passt die Regel auf den TV, egal welches Präfix gerade gilt. Mit einer ersten,
+      offenen Regel antwortete der TV auf den IPv6-Ping – das bestätigte die Firewall
+      als Ursache. Danach habe ich die Regel eingeschränkt:
+    </p>
+    <ul>
+      <li><strong>Quelle:</strong> nur die MAC-Adresse der Home-Assistant-VM, nicht das ganze Netz</li>
+      <li><strong>Ziel:</strong> die Interface-ID des TV</li>
+      <li><strong>Ports:</strong> nur TCP 6466 und 6467, die Ports der Android-TV-Fernbedienung</li>
+    </ul>
+    <p>
+      Gegenprobe: Der Ping scheiterte jetzt wieder – gewollt, denn ICMPv6 war nicht
+      mehr freigegeben. Ein Portcheck auf 6466 meldete dagegen <code>open</code>.
+    </p>
+
+    <h3 class="h5 mt-4">Grenzen der Lösung</h3>
+    <ul>
+      <li>Der TV hat neben der festen auch eine <strong>temporäre</strong> IPv6-Adresse mit wechselnder Interface-ID. Meldet er die, greift die Regel nicht.</li>
+      <li>Link-Local-Adressen (<code>fe80::…</code>) werden nicht zwischen VLANs geroutet. Kündigt der TV so eine Adresse an, hilft keine Regel.</li>
+      <li>Eine stabile private Adresse (ULA) hat der TV nicht gebildet, obwohl sein Netz eine ankündigt. Warum, ist noch offen.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Entscheidung: der TV zieht um</h2>
+    <p>
+      Statt weitere Ausnahmen zu bauen, habe ich den Switch-Port des TV vorübergehend
+      ins Infrastrukturnetz gelegt, zu Home Assistant. Im selben VLAN braucht es keine
+      Firewall-Regel, und die Erkennung per mDNS funktioniert direkt. Die Integration
+      zeigte danach die neue IPv4-Adresse, die Entität war verfügbar und die Automation
+      schaltete wieder. Die IPv6-Regel habe ich anschließend gelöscht – eine Regel, die
+      nichts mehr tut, ist nur noch ein Rätsel für später.
+    </p>
+    <p>
+      Dauerhaft gehört ein Fernseher aber nicht ins Netz der Server. Deshalb ist das nur
+      eine Zwischenlösung.
+    </p>
+
+    <h2 class="h4 mt-5">Ergebnis und Erkenntnisse</h2>
+    <ul>
+      <li>„Nicht verfügbar“ in Home Assistant war kein Problem des TV, sondern eine fehlende IPv6-Regel zwischen zwei VLANs.</li>
+      <li>Ein Mitschnitt am Gateway zeigt schnell, auf welcher Seite der Firewall die Pakete verschwinden.</li>
+      <li>Firewall-Regeln für IPv6 brauchen andere Ziele als für IPv4: Bei dynamischem Präfix ist die Interface-ID ein brauchbarer Anker.</li>
+      <li>Wer Dual-Stack betreibt, muss jede Freigabe für beide Protokolle denken – Geräte entscheiden selbst, welches sie nutzen.</li>
+      <li>Erst offen testen, dann eng machen, dann gegenprüfen: Der gescheiterte Ping nach dem Einschränken war ein gutes Zeichen.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Nächste Schritte (Teil 2)</h2>
+    <ul>
+      <li>Den TV ins IoT-Netz verlegen, getrennt von Servern und Clients.</li>
+      <li>Dafür eine Regel vom Infrastruktur- ins IoT-Netz, nur TCP 6466 und 6467, für IPv4 und IPv6.</li>
+      <li>Die Adresse in der Integration fest eintragen: mDNS kommt ohne Weiterleitung nicht über VLAN-Grenzen.</li>
+      <li>Beobachten, ob die Integration die Adresse von selbst wieder wechselt.</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
