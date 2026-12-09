@@ -137,3 +137,16 @@ a.badge.text-bg-secondary:focus-visible {
 .begriffe dd {
   margin-bottom: 0;
 }
+
+/* ===== Roadmap (Kanban-Board) ===== */
+.board-spalte {
+  background-color: var(--bs-tertiary-bg);
+  border-radius: .5rem;
+  border-top: 3px solid var(--bs-secondary-color);
+  padding: 1rem;
+  height: 100%;
+}
+.board-geplant { border-top-color: #7a9cd6; }
+.board-arbeit  { border-top-color: #d08447; }
+.board-fertig  { border-top-color: #4677c5; }
+.board-spalte .card { background-color: var(--bs-body-bg); }

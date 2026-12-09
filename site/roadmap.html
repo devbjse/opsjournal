@@ -1,0 +1,144 @@
+<!--# set var="seite" value="roadmap" -->
+<!--# set var="titel" value="Roadmap – opsjournal" -->
+<!--# set var="beschreibung" value="Was in meinem Homelab gerade läuft, was geplant ist und was schon fertig ist" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <section class="container py-5">
+
+    <h1 class="mb-2">Roadmap</h1>
+    <p class="lead mb-5">Woran ich gerade arbeite, was als Nächstes kommt und was schon fertig ist.</p>
+
+    <div class="row g-4">
+
+      <!-- ===== Spalte: Geplant ===== -->
+      <div class="col-lg-4">
+        <div class="board-spalte board-geplant">
+          <h2 class="h5 mb-3">Geplant <span class="badge rounded-pill text-bg-dark ms-1">4</span></h2>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6">WireGuard mit IPv6</h3>
+              <p class="card-text small">Der VPN-Tunnel soll neben IPv4 auch IPv6 transportieren, auf allen Clients.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#wireguard">WireGuard</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#ipv6">IPv6</a>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6">Reverse Proxy und Single Sign-On</h3>
+              <p class="card-text small">Wie die Dienste von außen erreichbar sind und wie eine Anmeldung für mehrere Dienste reicht.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#reverse-proxy">Reverse Proxy</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#sso">SSO</a>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6">Identity Provider in einen Container umziehen</h3>
+              <p class="card-text small">Der Anmeldedienst läuft noch in einer eigenen VM. Als Container spart er Ressourcen.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#sso">SSO</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#docker">Docker</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title h6">Eigene VPN-Lösung mit NetBird</h3>
+              <p class="card-text small">Selbst gehostetes Mesh-VPN auf Basis von WireGuard, als Ergänzung zum bestehenden Tunnel.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#wireguard">WireGuard</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#docker">Docker</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Spalte: In Arbeit ===== -->
+      <div class="col-lg-4">
+        <div class="board-spalte board-arbeit">
+          <h2 class="h5 mb-3">In Arbeit <span class="badge rounded-pill text-bg-dark ms-1">3</span></h2>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6">Monitoring ausbauen</h3>
+              <p class="card-text small">Alarme bei hoher Last, vollem Speicher oder Temperatur, dazu weitere Festplatten in der Überwachung.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#beszel">Beszel</a>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6">IPv6-DNS in allen Netzen</h3>
+              <p class="card-text small">Die eigenen DNS-Server per IPv6 in jedem VLAN, mit passender Firewall-Regel je Netz.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#ipv6">IPv6</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#dns">DNS</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title h6">Smart Home und Smart-TV</h3>
+              <p class="card-text small">Die Steuerung des Fernsehers brach über IPv6 ab. Nächster Schritt: der TV ins IoT-Netz.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#ipv6">IPv6</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#vlan">VLAN</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#firewall">Firewall</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Spalte: Abgeschlossen ===== -->
+      <div class="col-lg-4">
+        <div class="board-spalte board-fertig">
+          <h2 class="h5 mb-3">Abgeschlossen <span class="badge rounded-pill text-bg-dark ms-1">4</span></h2>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6"><a href="/projekte/diese-webseite.html" class="stretched-link text-decoration-none">Diese Webseite</a></h3>
+              <p class="card-text small">Selbst gehostet in der DMZ mit nginx, SSI und Sicherheitsheadern.</p>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6"><a href="/projekte/netzsegmentierung.html" class="stretched-link text-decoration-none">Netzsegmentierung mit VLANs</a></h3>
+              <p class="card-text small">Heimnetz nach Zweck aufgeteilt, mit Zone-Based Firewall.</p>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6"><a href="/projekte/monitoring-beszel.html" class="stretched-link text-decoration-none">Monitoring mit Beszel</a></h3>
+              <p class="card-text small">Hub und Agents, erste Funde im Verlauf.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title h6"><a href="/projekte/ipv6-heimnetz.html" class="stretched-link text-decoration-none">IPv6 im Heimnetz</a></h3>
+              <p class="card-text small">Dual-Stack mit wechselndem Präfix, ULA und eigenem DNS.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
