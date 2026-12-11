@@ -33,21 +33,21 @@
     </p>
     <ul>
       <li>Der Hub läuft auf dem <strong>Hauptserver</strong>. Fällt genau der aus, meldet niemand etwas.</li>
-      <li>Es gab <strong>keine Alarme</strong>, und DNS-Filter und Netzwerk tauchten im Monitoring gar nicht auf.</li>
+      <li>Es gab <strong>keine Alarme</strong>, und AdGuard Home und Netzwerk tauchten im Monitoring gar nicht auf.</li>
     </ul>
 
     <h2 class="h4 mt-5">Ziel</h2>
     <ul>
       <li>Ein Monitoring, das <strong>unabhängig vom Hauptserver</strong> läuft und dessen Ausfall meldet</li>
       <li>Alarme per E-Mail für Erreichbarkeit, CPU, RAM, Platten, Temperatur und DNS</li>
-      <li>Server, DNS-Filter und Netzwerk in einem Werkzeug, mit Verlauf über mehrere Wochen</li>
+      <li>Server, AdGuard Home und Netzwerk in einem Werkzeug, mit Verlauf über mehrere Wochen</li>
       <li>Beszel bleibt als schnelle Übersicht für Container</li>
     </ul>
 
     <h2 class="h4 mt-5">Aufbau</h2>
     <p>
-      Der neue Stack läuft auf dem <strong>Mini-PC</strong>, der ohnehin als zweiter
-      DNS-Server dient und kaum ausgelastet ist. Alles steckt in einem Compose-Projekt.
+      Der neue Stack läuft auf dem <strong>Mini-PC</strong>, auf dem ohnehin die zweite
+      AdGuard-Home-Instanz läuft und kaum ausgelastet ist. Alles steckt in einem Compose-Projekt.
       Auf dem Hauptserver läuft nur ein Exporter für die Hostdaten – dort war aus früheren
       Tests schon einer als Plugin installiert, den habe ich behalten.
     </p>
@@ -61,7 +61,7 @@
           <tr><td>VictoriaMetrics</td><td>Speichert die Messwerte, 90 Tage lang. Holt sie alle 30 Sekunden bei den Exportern ab.</td></tr>
           <tr><td>Grafana</td><td>Dashboards und Alarmregeln, Versand der Alarm-Mails</td></tr>
           <tr><td>node_exporter</td><td>CPU, RAM, Platten, Netzwerk und Temperatur je Host</td></tr>
-          <tr><td>Exporter für den DNS-Filter</td><td>Anfragen, Anteil geblockt, Bearbeitungszeit und ob der Schutz aktiv ist – für beide DNS-Server</td></tr>
+          <tr><td>AdGuard-Exporter</td><td>Anfragen, Anteil geblockt, Bearbeitungszeit und ob der Schutz aktiv ist – für beide AdGuard-Instanzen</td></tr>
           <tr><td>UniFi Poller</td><td>Gateway, Switches, Access Points und Clients aus dem UniFi-Controller</td></tr>
         </tbody>
       </table>
@@ -86,7 +86,7 @@
 
     <h3 class="h5 mt-4">Dashboards</h3>
     <p>
-      Für die Details nutze ich fertige Community-Dashboards (Node Exporter Full, DNS-Filter,
+      Für die Details nutze ich fertige Community-Dashboards (Node Exporter Full, AdGuard Home,
       UniFi Poller). Eine fertige Übersicht über Server, DNS und Netzwerk zusammen habe ich
       nicht gefunden, deshalb gibt es ein eigenes Dashboard „Homelab Übersicht“: oben
       Ampeln für jeden Dienst, darunter Server, DNS, Netzwerk und die aktiven Alarme. Die
@@ -109,9 +109,9 @@
           <tr><td>RAM knapp</td><td>über 90&nbsp;%</td><td>10 min</td></tr>
           <tr><td>Platte voll</td><td>über 85&nbsp;%</td><td>15 min</td></tr>
           <tr><td>Temperatur hoch</td><td>über 80&nbsp;°C</td><td>10 min</td></tr>
-          <tr><td>DNS-Filter läuft nicht</td><td>Dienst gestoppt</td><td>2 min</td></tr>
-          <tr><td>DNS-Schutz aus</td><td>Filter deaktiviert</td><td>5 min</td></tr>
-          <tr><td>DNS-Filter nicht abfragbar</td><td>Abfragefehler des Exporters</td><td>5 min</td></tr>
+          <tr><td>AdGuard läuft nicht</td><td>Dienst gestoppt</td><td>2 min</td></tr>
+          <tr><td>AdGuard-Schutz aus</td><td>Filter deaktiviert</td><td>5 min</td></tr>
+          <tr><td>AdGuard nicht abfragbar</td><td>Abfragefehler des Exporters</td><td>5 min</td></tr>
         </tbody>
       </table>
     </div>
@@ -125,10 +125,10 @@
 
     <h3 class="h5 mt-4">Der Testalarm</h3>
     <p>
-      Statt auf einen echten Ausfall zu warten, habe ich den Exporter für den DNS-Filter
+      Statt auf einen echten Ausfall zu warten, habe ich den AdGuard-Exporter
       gestoppt. Nach etwa drei Minuten kam die Mail „Ziel nicht erreichbar“ mit dem
       betroffenen Exporter im Text. Gleichzeitig kam eine zweite Mail, die ich nicht
-      erwartet hatte: <code>DatasourceNoData</code>. Die DNS-Regeln bekamen keine Werte mehr,
+      erwartet hatte: <code>DatasourceNoData</code>. Die AdGuard-Regeln bekamen keine Werte mehr,
       und Grafana meldet „keine Daten“ standardmäßig als eigenen Alarm. Für diese Regeln
       stelle ich das Verhalten bei fehlenden Daten auf „Normal“ – den Ausfall meldet ja schon
       die erste Regel.

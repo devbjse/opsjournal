@@ -46,7 +46,7 @@
       Weboberfläche und speichert den Verlauf. Die <strong>Agents</strong> laufen
       auf den überwachten Systemen und liefern die Messwerte. Bei mir läuft der Hub
       als Container auf dem Hauptserver, Agents auf dem Hauptserver und auf einem
-      Mini-PC, der zweiter DNS-Server ist.
+      Mini-PC, auf dem die zweite AdGuard-Home-Instanz läuft.
     </p>
 
     <h3 class="h5 mt-4">Agent auf dem Hauptserver</h3>
@@ -108,9 +108,9 @@
 
     <h2 class="h4 mt-5">Nächste Schritte</h2>
     <ul>
-      <li>Alarme und Benachrichtigungen für CPU, RAM, Festplatten und Temperatur einrichten.</li>
-      <li>Weitere Festplatten in die Überwachung aufnehmen.</li>
-      <li>Den Hub auf ein zweites Gerät verlegen: Läuft er auf dem Hauptserver und fällt dieser aus, meldet niemand den Ausfall.</li>
+      <li><s>Alarme und Benachrichtigungen für CPU, RAM, Festplatten und Temperatur einrichten.</s> Erledigt über Grafana.</li>
+      <li><s>Weitere Festplatten in die Überwachung aufnehmen.</s> In Grafana sind alle Array-Platten sichtbar.</li>
+      <li><s>Den Ausfall des Hauptservers melden.</s> Erledigt: Das Monitoring auf dem Mini-PC schickt eine Mail, wenn der Hauptserver nicht mehr antwortet. Der Beszel-Hub selbst bleibt auf dem Hauptserver.</li>
     </ul>
 
     <p class="mt-4">Fortsetzung: <a href="/projekte/monitoring-grafana.html">Monitoring-Ausbau mit Grafana</a></p>
