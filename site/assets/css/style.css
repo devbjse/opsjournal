@@ -170,3 +170,13 @@ a.badge.text-bg-secondary:focus-visible {
     background-color: var(--bs-tertiary-bg);
   }
 }
+
+/* ===== Footer immer sichtbar (ab lg) ===== */
+@media (min-width: 992px) {
+  body > footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1020;
+    background-color: var(--bs-body-bg);
+  }
+}
