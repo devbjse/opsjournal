@@ -150,3 +150,23 @@ a.badge.text-bg-secondary:focus-visible {
 .board-arbeit  { border-top-color: #d08447; }
 .board-fertig  { border-top-color: #4677c5; }
 .board-spalte .card { background-color: var(--bs-body-bg); }
+
+/* ===== Roadmap: Spalten einzeln scrollbar (ab lg) ===== */
+@media (min-width: 992px) {
+  .board-spalte {
+    max-height: calc(100vh - var(--board-abzug, 30rem));
+    min-height: 19rem;
+    overflow-y: auto;
+    padding-top: 0;
+    scrollbar-width: thin;
+    scrollbar-color: #4677c5 transparent;
+  }
+  .board-spalte > h2 {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -1rem 1rem;
+    padding: 1rem 1rem .75rem;
+    background-color: var(--bs-tertiary-bg);
+  }
+}
