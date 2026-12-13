@@ -1,0 +1,191 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Monitoring Teil 3: Webseiten, Totmannschalter und Weltkarte – opsjournal" -->
+<!--# set var="beschreibung" value="Das Monitoring prüft jetzt die öffentlichen Webseiten und ihre Zertifikate, meldet seinen eigenen Ausfall über einen externen Totmannschalter und zeigt Zugriffe von außen auf einer Weltkarte – ohne IP-Adressen zu speichern" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Monitoring Teil 3</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">Monitoring Teil 3: Webseiten, Totmannschalter und Weltkarte</h1>
+    <p class="mb-4">
+      <a class="badge text-bg-secondary" href="/begriffe.html#grafana">Grafana</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#totmannschalter">Totmannschalter</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#geoip">GeoIP</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#zone-based-firewall">Zone-Based Firewall</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#tcpdump">tcpdump</a>
+    </p>
+
+    <p class="text-body-secondary">
+      Fortsetzung von <a href="/projekte/monitoring-beszel.html">Monitoring mit Beszel</a> und
+      <a href="/projekte/monitoring-grafana.html">Monitoring-Ausbau mit Grafana</a>.
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+    <p>
+      Seit Teil 2 überwacht Grafana auf dem Mini-PC Server, AdGuard Home und Netzwerk und
+      meldet Probleme per Mail. Drei Fragen blieben offen:
+    </p>
+    <ul>
+      <li>Sind meine <strong>öffentlichen Webseiten</strong> von außen erreichbar, und laufen ihre Zertifikate bald ab?</li>
+      <li>Wer meldet, wenn das <strong>Monitoring selbst</strong> ausfällt? Stille sieht genauso aus wie „alles in Ordnung“.</li>
+      <li>Woher kommen die <strong>Zugriffe von außen</strong> – und wer klopft da eigentlich an?</li>
+    </ul>
+
+    <h2 class="h4 mt-5">1. Webseiten und Zertifikate prüfen</h2>
+    <p>
+      Der <code>blackbox_exporter</code> ruft vier öffentliche Webseiten alle zwei Minuten so
+      auf, wie es ein Besucher tun würde: über die öffentliche Adresse, mit TLS. Er liefert,
+      ob die Seite antwortet, wie lange das dauert und wann das Zertifikat abläuft. Zwei neue
+      Alarmregeln kamen dazu:
+    </p>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Regel</th><th>Bedingung</th><th>hält an seit</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Webseite nicht erreichbar</td><td>Prüfung schlägt fehl</td><td>5 min</td></tr>
+          <tr><td>Zertifikat läuft bald ab</td><td>weniger als 14 Tage gültig</td><td>1 h</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Warum alle zwei Minuten und nicht alle 30 Sekunden wie der Rest? Jede Prüfung landet als
+      Zeile im Log des Reverse Proxys. Schon so sind das rund 2.900 Zeilen am Tag.
+    </p>
+
+    <h3 class="h5 mt-4">Fehlersuche: die Regel in der falschen Zone</h3>
+    <p>
+      Nach dem Start meldeten alle vier Prüfungen einen Fehler, jeweils nach knapp zehn
+      Sekunden – eine Zeitüberschreitung. Der Mini-PC kam nicht zum Reverse Proxy in der DMZ.
+      Also habe ich eine Firewall-Regel angelegt: vom Mini-PC zum Reverse Proxy, nur HTTPS,
+      Zielzone „DMZ“. Ergebnis: unverändert.
+    </p>
+    <p>
+      Ein Mitschnitt am Gateway zeigte, dass die Verbindungsversuche auf der Seite des
+      Infrastrukturnetzes ankamen, aber nie im DMZ-Netz. Die Auswertung der Firewall-Tabellen
+      lieferte den Grund: Die Firewall hatte meine Regel in die Kette zur eingebauten Zone
+      „DMZ“ gelegt. Mein DMZ-Netz liegt aber in einer <strong>eigenen, selbst angelegten
+      Zone</strong>. Die Pakete liefen durch eine ganz andere Kette und endeten dort im
+      abschließenden „Verwerfen“ – der Zähler stand bei über 1.200.
+    </p>
+    <p>
+      Nach dem Umstellen der Zielzone auf die richtige Zone liefen alle vier Prüfungen
+      durch. Lehre: Ein Zonenname in der Oberfläche sagt nichts darüber, welches Netz
+      tatsächlich drinsteckt.
+    </p>
+
+    <h2 class="h4 mt-5">2. Der Totmannschalter</h2>
+    <p>
+      Das Monitoring kann seinen eigenen Ausfall nicht melden. Ist der Mini-PC aus, Grafana
+      abgestürzt oder die Internetleitung weg, kommt einfach keine Mail. Die Lösung ist ein
+      <strong>Totmannschalter</strong> (Dead Man's Switch): Das Monitoring schickt regelmäßig
+      ein Lebenszeichen an einen externen Dienst. Bleibt es aus, schlägt der externe Dienst
+      Alarm.
+    </p>
+    <p>
+      Ich nutze dafür den kostenlosen Plan von <strong>Healthchecks.io</strong>. Statt eines
+      einfachen zeitgesteuerten Aufrufs auf dem Mini-PC kommt das Lebenszeichen aus Grafana
+      selbst – so prüft es die ganze Kette mit:
+    </p>
+    <ul>
+      <li>Eine Alarmregel, die <strong>immer</strong> feuert. Ihre Abfrage geht an die Datenbank; ist die weg, hört der Alarm auf.</li>
+      <li>Statt einer Mail geht dieser Alarm als Webhook an Healthchecks.io, alle vier Minuten.</li>
+      <li>Healthchecks.io erwartet alle fünf Minuten ein Lebenszeichen und wartet zehn Minuten länger, bevor es eine Mail schickt.</li>
+    </ul>
+    <p>
+      Zwei Stolperstellen: Die Meldung „Alarm beendet“ muss abgeschaltet sein, sonst zählt
+      auch sie als Lebenszeichen. Und bei Datenbankfehlern muss die Regel auf „Normal“ gehen
+      statt weiterzufeuern – sonst lebt der Herzschlag weiter, obwohl nichts mehr funktioniert.
+      Damit der Dauer-Alarm nicht in den Dashboards stört, trägt er ein eigenes Label und wird
+      dort ausgeblendet.
+    </p>
+    <p>
+      <strong>Test:</strong> Regel pausiert – nach Ablauf der Wartezeit kam die Mail „keine
+      Antwort“. Regel fortgesetzt – Mail „wieder da“. Die Ping-Adresse ist übrigens ein
+      Geheimnis: Wer sie kennt, könnte falsche Lebenszeichen schicken. Sie liegt im
+      Passwortmanager, nicht in einer Doku.
+    </p>
+
+    <h2 class="h4 mt-5">3. Die Weltkarte der Zugriffe</h2>
+    <p>
+      Der Reverse Proxy schreibt jeden Zugriff mit Absenderadresse in sein Log. Ich wollte
+      sehen, aus welchen Ländern die Zugriffe kommen, ohne dafür eine Log-Datenbank zu
+      betreiben, die mehr Speicher braucht als der Mini-PC hat.
+    </p>
+
+    <h3 class="h5 mt-4">Ein kleines Zählprogramm</h3>
+    <p>
+      Ein eigenes Python-Programm in einem Container liest das Log fortlaufend mit, ermittelt
+      zu jeder Adresse das Land und zählt nur noch das Land. Grundlage ist die freie
+      Länderdatenbank <strong>GeoLite2</strong>, die ein zweiter Container regelmäßig
+      aktualisiert. Datenschutz war dabei Bedingung:
+    </p>
+    <ul>
+      <li>Das Programm <strong>speichert keine IP-Adressen</strong>, nur Zähler je Land, Webseite und Statusklasse.</li>
+      <li>Interne Adressen werden aussortiert.</li>
+      <li><strong>Diese Webseite ist ausgenommen</strong>: Für opsjournal.de bleibt es dabei, dass keine IP-Adressen ausgewertet werden.</li>
+    </ul>
+
+    <h3 class="h5 mt-4">Zwei Karten</h3>
+    <p>
+      In Grafana zeigt eine Karte die Länder als farbige Punkte. Animierte Linien kann die
+      Grafana-Karte nicht. Deshalb gibt es zusätzlich eine eigene kleine Kartenseite mit
+      Leaflet: Länder nach Zugriffszahl eingefärbt, von jedem Land läuft eine animierte Linie
+      zu meinem Standort. Kartenbibliothek und Ländergrenzen (Natural Earth) liegen lokal, die
+      Seite lädt nichts aus dem Internet nach. Ein kleiner nginx davor reicht nur lesende
+      Abfragen an die Datenbank weiter, alles andere wird abgewiesen.
+    </p>
+
+    <h3 class="h5 mt-4">Warum die Karte nicht in Grafana steckt</h3>
+    <p>
+      Für einen zweiten Monitor im Hochformat wollte ich die animierte Karte in ein
+      Grafana-Dashboard einbetten. Grafana ließ das iframe zu, versah es aber mit
+      <code>sandbox</code> ohne Freigaben – ohne JavaScript blieb die Karte leer. Abschalten
+      ließe sich das nur, indem man Grafanas Bereinigung von HTML abschaltet; das öffnet die
+      Tür für Cross-Site-Scripting und wird von Grafana selbst nicht empfohlen. Also umgekehrt:
+      Eine eigene Monitorseite zeigt oben die Karte und bettet darunter Grafana ein.
+    </p>
+
+    <h3 class="h5 mt-4">Was die Karte gezeigt hat</h3>
+    <p>
+      In den ersten Stunden kam der größte Teil der Zugriffe aus einem einzigen Land. Die Auswertung
+      des Logs zeigte ein klares Muster: dutzende wechselnde Absender, die nach
+      <code>.env</code>- und <code>.git</code>-Dateien suchten, typische Scanner-Werkzeuge in
+      der Kennung – ein automatisierter Massenscanner, kein gezielter Angriff. Fast alle
+      Anfragen wurden mit 403 abgewiesen, weil die internen Dienste im Reverse Proxy nur aus
+      dem Heimnetz erreichbar sind. Die wenigen erfolgreichen Antworten waren Anmeldeseiten
+      und eine <code>robots.txt</code>.
+    </p>
+    <p>
+      Eine Länder-Sperre habe ich bewusst nicht eingerichtet: Solche Scanner wechseln ihre
+      Herkunft schnell. Der Schutz liegt in den Zugriffsregeln, und die haben funktioniert.
+    </p>
+
+    <h2 class="h4 mt-5">Ergebnis und Erkenntnisse</h2>
+    <ul>
+      <li>Eine Überwachung braucht selbst eine Überwachung – am besten von außen.</li>
+      <li>Ein Lebenszeichen sollte die ganze Kette prüfen, nicht nur, ob ein Rechner läuft.</li>
+      <li>Bei Zonen-Firewalls zählt, welches Netz in welcher Zone liegt, nicht wie die Zone heißt.</li>
+      <li>Auch ohne IP-Adressen zu speichern lässt sich viel über Zugriffe lernen.</li>
+      <li>Wer einen Dienst öffentlich betreibt, wird gescannt. Entscheidend ist, was die Scanner dabei finden.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Nächste Schritte</h2>
+    <ul>
+      <li>Nach einer Woche auswerten: Speicherplatz, Speicherlimits und Schwellwerte.</li>
+      <li>Die Zonen der Firewall vollständig dokumentieren und prüfen, ob noch andere Regeln ins Leere zeigen.</li>
+      <li>Alle internen Dienste im Reverse Proxy noch einmal auf „nur intern“ prüfen.</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
