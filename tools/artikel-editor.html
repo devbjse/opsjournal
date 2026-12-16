@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artikel-Editor – opsjournal</title>
+<style>
+  :root{--bg:#16191c;--bg2:#1d2125;--bg3:#262b30;--rand:#343a40;--text:#ece6d8;--grau:#9aa1a8;
+        --blau:#4677c5;--hblau:#7a9cd6;--orange:#b9672e;--horange:#d08447;--rot:#e06c5a;--gruen:#6fbf73}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.75rem 1rem;background:var(--bg2);border-bottom:1px solid var(--rand);position:sticky;top:0;z-index:5}
+  header h1{font-size:1.1rem;margin:0 1rem 0 0} header h1 b{color:var(--blau)} header h1 i{color:var(--orange);font-style:normal}
+  button,.knopf{background:var(--bg3);color:var(--text);border:1px solid var(--rand);border-radius:.375rem;padding:.35rem .7rem;font:inherit;cursor:pointer}
+  button:hover,.knopf:hover{border-color:var(--horange);color:#fff}
+  button.haupt{background:#3d69b0;border-color:#3d69b0;color:#fff} button.haupt:hover{background:#a35a26;border-color:#a35a26}
+  button.klein{padding:.1rem .45rem;font-size:.85rem} button.gefahr:hover{border-color:var(--rot);color:var(--rot)}
+  input[type=file]{display:none}
+  .status{margin-left:auto;font-size:.85rem;color:var(--grau)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;padding:1rem}
+  @media (max-width:1100px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--bg2);border:1px solid var(--rand);border-radius:.5rem;padding:1rem}
+  .panel h2{font-size:1rem;margin:0 0 .75rem;color:var(--horange)}
+  label{display:block;font-size:.85rem;color:var(--grau);margin:.6rem 0 .2rem}
+  input[type=text],textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--rand);border-radius:.375rem;padding:.4rem .5rem;font:inherit}
+  textarea{min-height:4.5rem;resize:vertical}
+  textarea.code{font:13px/1.4 ui-monospace,Consolas,monospace;min-height:6rem}
+  input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--blau);outline-offset:1px}
+  .zeile{display:flex;gap:.5rem;align-items:flex-end} .zeile>*{flex:1}
+  .hinweis{color:var(--grau);font-size:.85rem;margin:.3rem 0}
+  .zaehler{font-size:.8rem;color:var(--grau);text-align:right}
+  .zaehler.warn{color:var(--rot)}
+  .chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
+  .chip{display:inline-flex;align-items:center;gap:.2rem}
+  .badge{display:inline-block;font-size:.72rem;padding:.1rem .45rem;border-radius:.3rem;background:rgba(185,103,46,.18);color:var(--horange);border:1px solid rgba(185,103,46,.45)}
+  .badge.fehlt{background:rgba(224,108,90,.15);color:var(--rot);border-color:var(--rot)}
+  .block{background:var(--bg);border:1px solid var(--rand);border-left:3px solid var(--grau);border-radius:.375rem;padding:.5rem .6rem;margin:.5rem 0}
+  .block[data-typ=h2]{border-left-color:var(--horange)} .block[data-typ=h3]{border-left-color:var(--hblau)}
+  .block .kopf{display:flex;gap:.3rem;align-items:center;margin-bottom:.35rem}
+  .block .kopf select{width:auto;padding:.15rem .3rem;font-size:.85rem}
+  .block .kopf .platz{flex:1}
+  .block textarea{min-height:3rem}
+  .einfuegen{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.6rem}
+  .pruef li{margin:.15rem 0;font-size:.88rem}
+  .pruef .ok{color:var(--gruen)} .pruef .fehler{color:var(--rot)} .pruef .info{color:var(--grau)}
+  /* Vorschau im Stil der Seite */
+  .vorschau{background:var(--bg);border:1px solid var(--rand);border-radius:.5rem;padding:1.25rem 1.5rem;max-height:75vh;overflow:auto}
+  .vorschau h1{font-size:2rem;font-weight:500;margin:.2rem 0 .8rem}
+  .vorschau h2{font-size:1.5rem;font-weight:500;margin:2.2rem 0 .6rem;color:var(--text)}
+  .vorschau h3{font-size:1.25rem;font-weight:500;margin:1.4rem 0 .5rem}
+  .vorschau a{color:var(--hblau)} .vorschau code{color:var(--horange);font-size:.875em}
+  .vorschau pre{background:var(--bg2);padding:.6rem .8rem;border-radius:.375rem;overflow:auto}
+  .vorschau pre code{color:var(--text)}
+  .vorschau table{border-collapse:collapse;width:100%;font-size:.9rem} .vorschau th,.vorschau td{border-bottom:1px solid var(--rand);padding:.3rem .4rem;text-align:left}
+  .vorschau .text-body-secondary{color:var(--grau)}
+  .vorschau .breadcrumb{font-size:.85rem;color:var(--grau);margin-bottom:.8rem}
+  .vorschau .badge{margin-right:.25rem}
+  .vorschau img{max-width:100%;background:#212529} .vorschau figcaption{color:var(--grau);font-size:.85rem}
+  dialog{background:var(--bg2);color:var(--text);border:1px solid var(--rand);border-radius:.5rem;width:min(900px,96vw);padding:1rem 1.25rem}
+  dialog::backdrop{background:rgba(0,0,0,.6)} dialog h2{margin:.2rem 0 .8rem;font-size:1.1rem}
+  .tabs{display:flex;gap:.3rem;margin-bottom:.5rem} .tabs button.aktiv{border-color:var(--horange);color:var(--horange)}
+  #ausgabe{width:100%;min-height:24rem;font:12px/1.4 ui-monospace,Consolas,monospace}
+  .knoepfe{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.8rem;flex-wrap:wrap}
+  .legende code{color:var(--horange)}
+</style>
+</head>
+<body>
+<header>
+  <h1><b>OPS</b><i>JOURNAL</i> · Artikel-Editor</h1>
+  <button id="btnNeu">Neu</button>
+  <label class="knopf" for="dateiArtikel">Artikel öffnen</label><input type="file" id="dateiArtikel" accept=".html,text/html">
+  <label class="knopf" for="dateiBegriffe">begriffe.html öffnen</label><input type="file" id="dateiBegriffe" accept=".html,text/html">
+  <button id="btnEntwurfSpeichern">Entwurf als Datei</button>
+  <label class="knopf" for="dateiEntwurf">Entwurf laden</label><input type="file" id="dateiEntwurf" accept=".json,application/json">
+  <button id="btnSperrliste">Sperrliste</button>
+  <button class="haupt" id="btnExport">HTML erzeugen</button>
+  <span class="status" id="status">Bereit.</span>
+</header>
+
+<div class="layout">
+  <div>
+    <section class="panel">
+      <h2>Seite</h2>
+      <div class="zeile">
+        <div><label for="fDatei">Dateiname (in <code>site/projekte/</code>)</label><input type="text" id="fDatei" placeholder="z. B. netbird-vpn"></div>
+        <div><label for="fKurz">Kurztitel (Brotkrumen)</label><input type="text" id="fKurz" placeholder="z. B. NetBird"></div>
+      </div>
+      <label for="fTitel">Überschrift (h1; der Seitentitel bekommt „ – opsjournal“ angehängt)</label>
+      <input type="text" id="fTitel">
+      <label for="fBeschreibung">Beschreibung (Suchmaschinen, Linkvorschau)</label>
+      <textarea id="fBeschreibung" style="min-height:3.2rem"></textarea>
+      <div class="zaehler" id="zBeschreibung"></div>
+      <label>Badges</label>
+      <div class="zeile">
+        <select id="fBegriff"></select>
+        <button type="button" id="btnBadgeAdd" style="flex:0 0 auto">hinzufügen</button>
+      </div>
+      <div class="zeile">
+        <input type="text" id="fBadgeId" placeholder="neue id, z. B. netbird">
+        <input type="text" id="fBadgeText" placeholder="Anzeige, z. B. NetBird">
+        <input type="text" id="fBadgeTitle" placeholder="Langform (optional)">
+        <button type="button" id="btnBadgeFrei" style="flex:0 0 auto">neu</button>
+      </div>
+      <div class="chips" id="fChips"></div>
+      <label for="fKarte">Text für die Karte auf projekte.html</label>
+      <textarea id="fKarte" style="min-height:3rem"></textarea>
+    </section>
+
+    <section class="panel" style="margin-top:1rem">
+      <h2>Inhalt</h2>
+      <p class="hinweis legende">Im Text: <code>**fett**</code>, <code>*kursiv*</code>, <code>`code`</code>, <code>~~durchgestrichen~~</code>, <code>[Linktext](/projekte/xyz.html)</code>. Listen: eine Zeile je Punkt. Tabelle: eine Zeile je Reihe, Zellen mit <code>|</code> getrennt, erste Zeile = Kopf. Bild: Zeile 1 Pfad (z. B. <code>/assets/img/xyz.svg</code>), Zeile 2 Alternativtext, Zeile 3 Bildunterschrift. Geschütztes Leerzeichen (z. B. <code>8 GB</code>) bleibt erhalten.</p>
+      <div id="bloecke"></div>
+      <div class="einfuegen">
+        <button data-neu="h2">+ Abschnitt (h2)</button><button data-neu="h3">+ Unterabschnitt (h3)</button>
+        <button data-neu="p">+ Absatz</button><button data-neu="ul">+ Liste</button><button data-neu="ol">+ Nummerierte Liste</button>
+        <button data-neu="code">+ Code</button><button data-neu="tabelle">+ Tabelle</button><button data-neu="bild">+ Bild</button><button data-neu="hinweis">+ Grauer Hinweis</button>
+        <button id="btnGliederung">Standardgliederung einfügen</button>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section class="panel">
+      <h2>Prüfung</h2>
+      <ul class="pruef" id="pruefung"></ul>
+    </section>
+    <section class="panel" style="margin-top:1rem">
+      <h2>Vorschau</h2>
+      <div class="vorschau" id="vorschau"></div>
+    </section>
+  </div>
+</div>
+
+<dialog id="dlgExport">
+  <h2>Erzeugter Code</h2>
+  <div class="tabs">
+    <button data-tab="artikel" class="aktiv">Artikel</button>
+    <button data-tab="karte">Karte für projekte.html</button>
+    <button data-tab="begriffe">Neue Begriffe</button>
+  </div>
+  <p class="hinweis" id="exportHinweis"></p>
+  <textarea id="ausgabe" readonly></textarea>
+  <div class="knoepfe">
+    <button id="btnKopieren">Kopieren</button>
+    <button id="btnHerunterladen" class="haupt">Herunterladen</button>
+    <button id="btnExportZu">Schließen</button>
+  </div>
+</dialog>
+
+<dialog id="dlgSperr">
+  <h2>Sperrliste für die Anonymisierung</h2>
+  <p class="hinweis">Ein Begriff pro Zeile (z. B. echte Hostnamen, Domains, Gerätenamen, Benutzernamen). Groß-/Kleinschreibung egal. Die Liste bleibt nur in diesem Browser gespeichert und landet <b>nicht</b> im Repo. IP-Adressen, MAC-Adressen und E-Mail-Adressen werden immer geprüft.</p>
+  <textarea id="sperrText" class="code" style="min-height:14rem"></textarea>
+  <div class="knoepfe"><button id="sperrZu">Abbrechen</button><button class="haupt" id="sperrOk">Speichern</button></div>
+</dialog>
+
+<script>
+"use strict";
+const SPEICHER = "opsjournal-artikel-editor-v1", SPERR = "opsjournal-artikel-sperrliste-v1", BEGR = "opsjournal-begriffe-v1";
+const TYPEN = {h2:"Abschnitt (h2)", h3:"Unterabschnitt (h3)", p:"Absatz", ul:"Liste", ol:"Nummerierte Liste", code:"Code", tabelle:"Tabelle", bild:"Bild", hinweis:"Grauer Hinweis"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+let begriffe = {};
+let a = leer();
+let exportTexte = {}, exportTab = "artikel";
+
+function leer(){ return {datei:"", kurz:"", titel:"", beschreibung:"", karte:"", badges:[], bloecke:[]}; }
+function status(t){ $("#status").textContent = t; }
+function sichern(){ try{ localStorage.setItem(SPEICHER, JSON.stringify(a)); }catch(e){} }
+function sperrliste(){ try{ return (localStorage.getItem(SPERR)||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }catch(e){ return []; } }
+
+/* ---------- Mini-Auszeichnung ---------- */
+function inline(t){
+  let s = esc(t).replace(/\u00a0/g, "&nbsp;");
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push("<code>" + c + "</code>"); return "\u0000" + (codes.length-1) + "\u0000"; });
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, txt, url) => '<a href="' + url + '">' + txt + '</a>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/~~([^~]+)~~/g, "<s>$1</s>");
+  s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+  s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[+i]);
+  return s;
+}
+function zuText(node){
+  let r = "";
+  node.childNodes.forEach(n => {
+    if(n.nodeType === 3){ r += n.textContent; return; }
+    if(n.nodeType !== 1) return;
+    const t = n.tagName.toLowerCase(), innen = zuText(n);
+    if(t === "strong" || t === "b") r += "**" + innen + "**";
+    else if(t === "em" || t === "i") r += "*" + innen + "*";
+    else if(t === "s" || t === "del") r += "~~" + innen + "~~";
+    else if(t === "code") r += "`" + n.textContent + "`";
+    else if(t === "a") r += "[" + innen + "](" + (n.getAttribute("href")||"") + ")";
+    else if(t === "br") r += " ";
+    else r += innen;
+  });
+  return r.replace(/[ \t\r\n\f]+/g, " ").trim();
+}
+
+/* ---------- Artikel einlesen ---------- */
+function artikelLesen(html, dateiname){
+  const set = n => { const m = html.match(new RegExp('<!--#\\s*set\\s+var="' + n + '"\\s+value="([^"]*)"\\s*-->')); return m ? m[1] : ""; };
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const art = doc.querySelector("article");
+  if(!art) throw new Error("Kein <article> gefunden – ist das eine Projektseite?");
+  const n = leer(); let codeInListe = 0;
+  n.datei = (dateiname||"").replace(/\.html$/i, "");
+  n.titel = (art.querySelector("h1")||{}).textContent || set("titel").replace(/ – opsjournal$/, "");
+  n.titel = n.titel.trim();
+  n.beschreibung = set("beschreibung");
+  const bc = art.querySelector(".breadcrumb-item.active"); n.kurz = bc ? bc.textContent.trim() : "";
+  let badgeP = null;
+  art.querySelectorAll(":scope > p").forEach(p => { if(!badgeP && p.querySelector(".badge")) badgeP = p; });
+  if(badgeP) n.badges = [...badgeP.querySelectorAll(".badge")].map(b => ({id:((b.getAttribute("href")||"").split("#")[1])||"", text:b.textContent.trim(), title:b.getAttribute("title")||""}));
+  for(const el of art.children){
+    const t = el.tagName.toLowerCase();
+    if(t === "nav" || t === "h1" || el === badgeP) continue;
+    if(t === "h2") n.bloecke.push({typ:"h2", text:zuText(el)});
+    else if(t === "h3") n.bloecke.push({typ:"h3", text:zuText(el)});
+    else if(t === "p") n.bloecke.push({typ: el.classList.contains("text-body-secondary") ? "hinweis" : "p", text:zuText(el)});
+    else if(t === "ul" || t === "ol") n.bloecke.push({typ:t, text:[...el.children].map(li => {
+        const k = li.cloneNode(true); if(k.querySelector("pre")) codeInListe++; k.querySelectorAll("pre").forEach(p => p.remove()); return zuText(k); }).join("\n")});
+    else if(t === "figure"){
+      const img = el.querySelector("img"), cap = el.querySelector("figcaption");
+      n.bloecke.push({typ:"bild", text:[img ? img.getAttribute("src") : "", img ? (img.getAttribute("alt")||"") : "", cap ? zuText(cap) : ""].join("\n")});
+    }
+    else if(t === "pre") n.bloecke.push({typ:"code", text:el.textContent.replace(/\n$/, "")});
+    else if(el.querySelector && el.querySelector("table")){
+      const tb = el.querySelector("table");
+      n.bloecke.push({typ:"tabelle", text:[...tb.querySelectorAll("tr")].map(tr => [...tr.children].map(td => zuText(td)).join(" | ")).join("\n")});
+    }
+  }
+  a = n; sichern(); formFuellen(); status("Artikel geladen: " + n.bloecke.length + " Blöcke.");
+  if(codeInListe) alert(codeInListe + " Listenpunkt(e) enthielten Code-Blöcke. Diese Code-Blöcke wurden beim Einlesen weggelassen – bitte als eigene Code-Blöcke nach der Liste ergänzen oder den Artikel weiter von Hand pflegen.");
+}
+function begriffeLesen(html){
+  const doc = new DOMParser().parseFromString(html, "text/html"), b = {};
+  doc.querySelectorAll("dl.begriffe dt[id]").forEach(dt => {
+    const k = dt.cloneNode(true), sp = k.querySelector("span"); if(sp) sp.remove();
+    b[dt.id] = {text:k.textContent.trim(), title: sp ? sp.textContent.replace(/^\s*[–-]\s*/, "").trim() : ""};
+  });
+  if(!Object.keys(b).length) throw new Error('Keine Begriffe gefunden (erwartet <dl class="begriffe"> mit <dt id="…">).');
+  begriffe = b; try{ localStorage.setItem(BEGR, JSON.stringify(b)); }catch(e){}
+  begriffeListe(); aktualisieren(); status(Object.keys(b).length + " Begriffe geladen.");
+}
+function begriffeListe(){
+  const ids = Object.keys(begriffe).sort((x,y) => begriffe[x].text.localeCompare(begriffe[y].text, "de"));
+  $("#fBegriff").innerHTML = ids.length ? ids.map(id => '<option value="' + id + '">' + esc(begriffe[id].text) + ' (#' + id + ')</option>').join("")
+                                        : '<option value="">– begriffe.html nicht geladen –</option>';
+}
+
+/* ---------- Formular ---------- */
+const FELDER = {fDatei:"datei", fKurz:"kurz", fTitel:"titel", fBeschreibung:"beschreibung", fKarte:"karte"};
+function formFuellen(){
+  for(const [id, k] of Object.entries(FELDER)) $("#" + id).value = a[k];
+  chips(); bloeckeZeigen(); aktualisieren();
+}
+for(const [id, k] of Object.entries(FELDER)) $("#" + id).addEventListener("input", e => { a[k] = e.target.value; sichern(); aktualisieren(); });
+function chips(){
+  $("#fChips").innerHTML = a.badges.map((b, i) => {
+    const fehlt = Object.keys(begriffe).length && b.id && !begriffe[b.id];
+    return '<span class="chip"><span class="badge' + (fehlt ? " fehlt" : "") + '">' + esc(b.text) + (b.id ? " <small>#" + esc(b.id) + "</small>" : "") + '</span>' +
+      '<button class="klein" data-bl="' + i + '" title="nach links">◀</button><button class="klein" data-bw="' + i + '" title="entfernen">✕</button></span>';
+  }).join("");
+}
+$("#fChips").onclick = e => {
+  const w = e.target.closest("[data-bw]"), l = e.target.closest("[data-bl]");
+  if(w) a.badges.splice(+w.dataset.bw, 1);
+  else if(l && +l.dataset.bl > 0){ const i = +l.dataset.bl; [a.badges[i-1], a.badges[i]] = [a.badges[i], a.badges[i-1]]; }
+  else return;
+  sichern(); chips(); aktualisieren();
+};
+$("#btnBadgeAdd").onclick = () => {
+  const id = $("#fBegriff").value; if(!id || a.badges.some(b => b.id === id)) return;
+  a.badges.push({id, text:begriffe[id].text, title:begriffe[id].title}); sichern(); chips(); aktualisieren();
+};
+$("#btnBadgeFrei").onclick = () => {
+  const id = $("#fBadgeId").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-"), text = $("#fBadgeText").value.trim() || id;
+  if(!text) return;
+  a.badges.push({id, text, title:$("#fBadgeTitle").value.trim()});
+  $("#fBadgeId").value = $("#fBadgeText").value = $("#fBadgeTitle").value = "";
+  sichern(); chips(); aktualisieren();
+};
+
+/* ---------- Blöcke ---------- */
+function bloeckeZeigen(){
+  const box = $("#bloecke"); box.innerHTML = "";
+  a.bloecke.forEach((b, i) => {
+    const d = document.createElement("div"); d.className = "block"; d.dataset.typ = b.typ; d.dataset.i = i;
+    const einzeilig = b.typ === "h2" || b.typ === "h3";
+    d.innerHTML = '<div class="kopf"><select data-typ>' + Object.entries(TYPEN).map(([k,v]) => '<option value="' + k + '"' + (k === b.typ ? " selected" : "") + '>' + v + '</option>').join("") +
+      '</select><span class="platz"></span><button class="klein" data-akt="hoch">▲</button><button class="klein" data-akt="runter">▼</button>' +
+      '<button class="klein" data-akt="danach" title="Absatz danach einfügen">+</button><button class="klein gefahr" data-akt="weg">✕</button></div>' +
+      (einzeilig ? '<input type="text" data-text value="' + esc(b.text) + '">' : '<textarea data-text class="' + (b.typ === "code" ? "code" : "") + '">' + esc(b.text) + '</textarea>');
+    box.appendChild(d);
+  });
+}
+$("#bloecke").addEventListener("input", e => {
+  const d = e.target.closest(".block"); if(!d || !e.target.hasAttribute("data-text")) return;
+  a.bloecke[+d.dataset.i].text = e.target.value; sichern(); aktualisieren();
+});
+$("#bloecke").addEventListener("change", e => {
+  const d = e.target.closest(".block"); if(!d || !e.target.hasAttribute("data-typ")) return;
+  a.bloecke[+d.dataset.i].typ = e.target.value; sichern(); bloeckeZeigen(); aktualisieren();
+});
+$("#bloecke").addEventListener("click", e => {
+  const b = e.target.closest("[data-akt]"), d = e.target.closest(".block"); if(!b || !d) return;
+  const i = +d.dataset.i, L = a.bloecke;
+  if(b.dataset.akt === "hoch" && i > 0) [L[i-1], L[i]] = [L[i], L[i-1]];
+  else if(b.dataset.akt === "runter" && i < L.length-1) [L[i+1], L[i]] = [L[i], L[i+1]];
+  else if(b.dataset.akt === "danach") L.splice(i+1, 0, {typ:"p", text:""});
+  else if(b.dataset.akt === "weg"){ if(L[i].text && !confirm("Block löschen?")) return; L.splice(i, 1); }
+  else return;
+  sichern(); bloeckeZeigen(); aktualisieren();
+});
+document.querySelector(".einfuegen").addEventListener("click", e => {
+  const b = e.target.closest("[data-neu]"); if(!b) return;
+  a.bloecke.push({typ:b.dataset.neu, text:""}); sichern(); bloeckeZeigen(); aktualisieren();
+  const f = $("#bloecke").lastElementChild.querySelector("[data-text]"); if(f) f.focus();
+});
+$("#btnGliederung").onclick = () => {
+  ["Ausgangslage","Ziel","Umsetzung","Probleme und Lösungen","Ergebnis und Erkenntnisse","Nächste Schritte"].forEach(t => {
+    a.bloecke.push({typ:"h2", text:t});
+    a.bloecke.push({typ: /Ziel|Erkenntnisse|Nächste/.test(t) ? "ul" : "p", text:""});
+  });
+  sichern(); bloeckeZeigen(); aktualisieren();
+};
+
+/* ---------- HTML erzeugen ---------- */
+const E = "    ";
+function blockHtml(b){
+  const zeilen = b.text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  switch(b.typ){
+    case "h2": return E + '<h2 class="h4 mt-5">' + inline(b.text.trim()) + '</h2>';
+    case "h3": return E + '<h3 class="h5 mt-4">' + inline(b.text.trim()) + '</h3>';
+    case "p": return E + "<p>\n" + E + "  " + inline(zeilen.join(" ")) + "\n" + E + "</p>";
+    case "hinweis": return E + '<p class="text-body-secondary">\n' + E + "  " + inline(zeilen.join(" ")) + "\n" + E + "</p>";
+    case "ul": case "ol": return E + "<" + b.typ + ">\n" + zeilen.map(z => E + "  <li>" + inline(z.replace(/^([-*•]|\d+[.)])\s+/, "")) + "</li>").join("\n") + "\n" + E + "</" + b.typ + ">";
+    case "code": return E + "<pre><code>" + esc(b.text.replace(/\s+$/, "")).replace(/&quot;/g, '"') + "</code></pre>";
+    case "bild": {
+      const [src = "", alt = "", cap = ""] = b.text.split(/\r?\n/).map(x => x.trim());
+      if(!src) return "";
+      return E + '<figure class="figure my-4 w-100">\n' + E + '  <a href="' + esc(src) + '" target="_blank" rel="noopener">\n' +
+        E + '    <img src="' + esc(src) + '" class="figure-img img-fluid w-100"\n' + E + '      alt="' + esc(alt) + '">\n' + E + "  </a>\n" +
+        (cap ? E + '  <figcaption class="figure-caption">\n' + E + "    " + inline(cap) + "\n" + E + "  </figcaption>\n" : "") + E + "</figure>";
+    }
+    case "tabelle": {
+      if(!zeilen.length) return "";
+      const zellen = z => z.replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const kopf = zellen(zeilen[0]), rumpf = zeilen.slice(1).filter(z => !/^\|?\s*-{2,}/.test(z));
+      return E + '<div class="table-responsive">\n' + E + '  <table class="table table-sm">\n' +
+        E + "    <thead>\n" + E + "      <tr>" + kopf.map(c => "<th>" + inline(c) + "</th>").join("") + "</tr>\n" + E + "    </thead>\n" +
+        E + "    <tbody>\n" + rumpf.map(z => E + "      <tr>" + zellen(z).map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("\n") + "\n" +
+        E + "    </tbody>\n" + E + "  </table>\n" + E + "</div>";
+    }
+  }
+  return "";
+}
+const ssiWert = s => String(s).replace(/"/g, "“").replace(/\s+/g, " ").trim();
+function badgeHtml(b, einr){
+  const t = b.title ? ' title="' + esc(b.title) + '"' : "";
+  return einr + (b.id ? '<a class="badge text-bg-secondary" href="/begriffe.html#' + esc(b.id) + '"' + t + ">" + esc(b.text) + "</a>"
+                      : '<span class="badge text-bg-secondary"' + t + ">" + esc(b.text) + "</span>");
+}
+function artikelHtml(){
+  const z = [];
+  z.push('<!--# set var="seite" value="projekte" -->');
+  z.push('<!--# set var="titel" value="' + ssiWert(a.titel) + ' – opsjournal" -->');
+  z.push('<!--# set var="beschreibung" value="' + ssiWert(a.beschreibung) + '" -->');
+  z.push('<!--# include virtual="/partials/kopf.html" -->', "", '<main class="flex-grow-1">', '  <article class="container py-5 artikel">', "");
+  z.push(E + '<nav aria-label="breadcrumb">', E + '  <ol class="breadcrumb">', E + '    <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>',
+         E + '    <li class="breadcrumb-item active" aria-current="page">' + esc(a.kurz || a.titel) + "</li>", E + "  </ol>", E + "</nav>", "");
+  z.push(E + '<h1 class="mb-3">' + esc(a.titel) + "</h1>");
+  if(a.badges.length){ z.push(E + '<p class="mb-4">'); a.badges.forEach(b => z.push(badgeHtml(b, E + "  "))); z.push(E + "</p>"); }
+  a.bloecke.forEach(b => { const h = blockHtml(b); if(h){ z.push(""); z.push(h); } });
+  z.push("", "  </article>", "</main>", "", '<!--# include virtual="/partials/fuss.html" -->', "");
+  return z.join("\n");
+}
+function karteHtml(){
+  const s = "            ";
+  return [s + "<!-- Start nächste Karte -->", s + '<div class="col-md-6 col-lg-4">', s + '    <div class="card h-100">', s + '        <div class="card-body">',
+    s + '            <h2 class="card-title h5">', s + '                <a href="/projekte/' + esc(a.datei) + '.html" class="stretched-link text-decoration-none">',
+    s + "                    " + esc(a.titel), s + "                </a>", s + "            </h2>", s + '            <p class="card-text">',
+    s + "                " + esc(a.karte || a.beschreibung), s + "            </p>", s + "        </div>",
+    ...(a.badges.length ? [s + '        <div class="card-footer">', ...a.badges.slice(0, 3).map(b => s + '            <span class="badge text-bg-secondary">' + esc(b.text) + "</span>"), s + "        </div>"] : []),
+    s + "    </div>", s + "</div>", s + "<!-- Ende Karte -->"].join("\n");
+}
+function begriffeHtml(){
+  const neu = a.badges.filter(b => b.id && !begriffe[b.id]);
+  if(!neu.length) return Object.keys(begriffe).length ? "Alle Badges sind in begriffe.html vorhanden." : "begriffe.html nicht geladen – Prüfung nicht möglich.";
+  const sortiert = Object.keys(begriffe).map(id => ({id, text:begriffe[id].text}));
+  return neu.map(b => {
+    const nach = sortiert.filter(x => x.text.localeCompare(b.text, "de") < 0).pop();
+    const vor = sortiert.find(x => x.text.localeCompare(b.text, "de") > 0);
+    return "<!-- " + (nach ? "nach „" + nach.text + "“" : "ganz oben") + (vor ? ", vor „" + vor.text + "“" : ", ganz unten") + " -->\n" +
+      '      <dt id="' + esc(b.id) + '">' + esc(b.text) + (b.title ? ' <span class="text-body-secondary fw-normal">– ' + esc(b.title) + "</span>" : "") + "</dt>\n" +
+      "      <dd>ERKLÄRUNG EINTRAGEN</dd>\n";
+  }).join("\n");
+}
+
+/* ---------- Prüfung und Vorschau ---------- */
+function pruefen(){
+  const p = [], add = (art, t) => p.push({art, t});
+  if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.datei)) add("fehler", "Dateiname: nur Kleinbuchstaben, Ziffern und Bindestriche (ohne .html).");
+  if(!a.titel.trim()) add("fehler", "Überschrift fehlt.");
+  const lb = a.beschreibung.trim().length;
+  if(!lb) add("fehler", "Beschreibung fehlt (wird für Suchmaschinen und Linkvorschau genutzt).");
+  else if(lb > 200) add("info", "Beschreibung hat " + lb + " Zeichen; Suchmaschinen kürzen oft ab etwa 155–160.");
+  if(/"/.test(a.titel + a.beschreibung)) add("info", 'Gerade Anführungszeichen " in Titel/Beschreibung werden ersetzt (sie würden den SSI-Befehl beenden).');
+  if(!a.badges.length) add("info", "Keine Badges.");
+  if(Object.keys(begriffe).length) a.badges.forEach(b => { if(b.id && !begriffe[b.id]) add("fehler", "Begriff „#" + b.id + "“ fehlt in begriffe.html (Vorlage im Export).");});
+  else add("info", "begriffe.html nicht geladen – Badges werden nicht geprüft.");
+  a.bloecke.forEach((b, i) => { if(b.typ === "bild" && b.text.trim() && !(b.text.split(/\r?\n/)[1] || "").trim()) add("fehler", "Bild in Block " + (i+1) + " ohne Alternativtext (Zeile 2)."); });
+  if(!a.bloecke.some(b => b.typ === "h2")) add("info", "Noch kein Abschnitt (h2).");
+  a.bloecke.forEach((b, i) => { if(!b.text.trim()) add("info", "Block " + (i+1) + " (" + TYPEN[b.typ] + ") ist leer und wird übersprungen."); });
+  /* Anonymisierung */
+  const alles = [a.titel, a.beschreibung, a.karte, a.kurz, ...a.bloecke.map(b => b.text)].join("\n");
+  const muster = [
+    ["IPv4-Adresse", /\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b/g],
+    ["IPv6-Adresse", /\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{0,4}\b|\b[0-9a-f]{1,4}::[0-9a-f:]*\b/gi],
+    ["MAC-Adresse", /\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/gi],
+    ["E-Mail-Adresse", /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g],
+    ["Versionsnummer (prüfen)", /\bv?\d+\.\d+\.\d+\b/g]
+  ];
+  for(const [name, re] of muster){
+    const t = [...new Set((alles.match(re) || []))].filter(x => !/^(ffff:)+ffff$|^:*$/i.test(x));
+    if(t.length) add(name.includes("prüfen") ? "info" : "fehler", name + ": " + t.slice(0, 6).join(", ") + (t.length > 6 ? " …" : ""));
+  }
+  const tief = alles.toLowerCase();
+  sperrliste().forEach(w => { if(tief.includes(w.toLowerCase())) add("fehler", "Sperrliste: „" + w + "“ kommt im Text vor."); });
+  if(!sperrliste().length) add("info", "Sperrliste ist leer – echte Hostnamen, Domains und Gerätenamen eintragen.");
+  if(!p.some(x => x.art === "fehler")) add("ok", "Keine Fehler gefunden.");
+  $("#pruefung").innerHTML = p.map(x => '<li class="' + x.art + '">' + (x.art === "fehler" ? "✖ " : x.art === "ok" ? "✔ " : "• ") + esc(x.t) + "</li>").join("");
+  return p;
+}
+function aktualisieren(){
+  const n = a.beschreibung.trim().length; $("#zBeschreibung").textContent = n + " Zeichen"; $("#zBeschreibung").classList.toggle("warn", n > 200);
+  pruefen();
+  const html = artikelHtml();
+  const doc = new DOMParser().parseFromString(html.replace(/<!--#[^>]*-->/g, ""), "text/html");
+  const art = doc.querySelector("article"); $("#vorschau").innerHTML = art ? art.innerHTML : "";
+  $("#vorschau").querySelectorAll("a").forEach(x => x.addEventListener("click", e => e.preventDefault()));
+}
+
+/* ---------- Export ---------- */
+function exportZeigen(){
+  $("#ausgabe").value = exportTexte[exportTab];
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("aktiv", b.dataset.tab === exportTab));
+  $("#exportHinweis").textContent = {
+    artikel: "Speichern als site/projekte/" + (a.datei || "NAME") + ".html, lokal testen, committen.",
+    karte: "In site/projekte.html nach der letzten <!-- Ende Karte --> einfügen. Für die Roadmap den Roadmap-Editor nutzen (Link: /projekte/" + (a.datei || "NAME") + ".html).",
+    begriffe: "In site/begriffe.html an der angegebenen Stelle einfügen und die Erklärung schreiben."
+  }[exportTab];
+  $("#btnHerunterladen").hidden = exportTab !== "artikel";
+}
+$("#btnExport").onclick = () => {
+  const fehler = pruefen().filter(x => x.art === "fehler");
+  if(fehler.length && !confirm(fehler.length + " Fehler in der Prüfung (siehe rechts). Trotzdem erzeugen?")) return;
+  exportTexte = {artikel: artikelHtml(), karte: karteHtml(), begriffe: begriffeHtml()};
+  exportTab = "artikel"; exportZeigen(); $("#dlgExport").showModal();
+};
+document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if(b){ exportTab = b.dataset.tab; exportZeigen(); } };
+$("#btnKopieren").onclick = async () => {
+  try{ await navigator.clipboard.writeText($("#ausgabe").value); status("Kopiert."); }
+  catch(e){ $("#ausgabe").select(); document.execCommand("copy"); status("Kopiert."); }
+};
+function herunterladen(name, text, typ){
+  const x = document.createElement("a"); x.href = URL.createObjectURL(new Blob([text], {type:typ}));
+  x.download = name; x.click(); setTimeout(() => URL.revokeObjectURL(x.href), 1000);
+}
+$("#btnHerunterladen").onclick = () => herunterladen((a.datei || "artikel") + ".html", $("#ausgabe").value, "text/html;charset=utf-8");
+$("#btnExportZu").onclick = () => $("#dlgExport").close();
+
+/* ---------- Entwürfe, Sperrliste, Laden ---------- */
+$("#btnEntwurfSpeichern").onclick = () => herunterladen((a.datei || "entwurf") + ".entwurf.json", JSON.stringify(a, null, 2), "application/json");
+function datei(input, fn){
+  const f = input.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = () => { try{ fn(String(r.result), f.name); }catch(e){ alert(e.message); } input.value = ""; }; r.readAsText(f, "utf-8");
+}
+$("#dateiArtikel").onchange = e => datei(e.target, (t, n) => { if(confirm("Aktuellen Entwurf durch diesen Artikel ersetzen?")) artikelLesen(t, n); });
+$("#dateiBegriffe").onchange = e => datei(e.target, begriffeLesen);
+$("#dateiEntwurf").onchange = e => datei(e.target, t => { const d = JSON.parse(t); if(!Array.isArray(d.bloecke)) throw new Error("Keine gültige Entwurfsdatei."); a = Object.assign(leer(), d); sichern(); formFuellen(); status("Entwurf geladen."); });
+$("#btnNeu").onclick = () => { if(confirm("Neuen, leeren Artikel anfangen? Der aktuelle Entwurf geht verloren, wenn er nicht als Datei gespeichert ist.")){ a = leer(); sichern(); formFuellen(); status("Neuer Artikel."); } };
+$("#btnSperrliste").onclick = () => { $("#sperrText").value = sperrliste().join("\n"); $("#dlgSperr").showModal(); };
+$("#sperrZu").onclick = () => $("#dlgSperr").close();
+$("#sperrOk").onclick = () => { try{ localStorage.setItem(SPERR, $("#sperrText").value); }catch(e){ alert("Der Browser erlaubt hier keine Speicherung."); } $("#dlgSperr").close(); aktualisieren(); };
+
+try{ const d = JSON.parse(localStorage.getItem(SPEICHER) || "null"); if(d) a = Object.assign(leer(), d); }catch(e){}
+try{ begriffe = JSON.parse(localStorage.getItem(BEGR) || "{}") || {}; }catch(e){ begriffe = {}; }
+begriffeListe(); formFuellen();
+</script>
+</body>
+</html>
