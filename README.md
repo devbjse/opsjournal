@@ -42,3 +42,5 @@ docker run --rm -p 8080:80 \
 ```
 
 Danach im Browser `http://localhost:8080` öffnen.
+
+- `tools/` – lokale Hilfsmittel, werden nicht ausgeliefert (z. B. `roadmap-editor.html` zum Pflegen der Roadmap)
