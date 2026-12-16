@@ -11,6 +11,7 @@ Umschulung zum Fachinformatiker für Systemintegration aufbaue.
 - **Server Side Includes (SSI):** Kopf, Navigation und Footer liegen nur einmal in `site/partials/`
   und werden von nginx in jede Seite eingesetzt
 - **Kein eigenes JavaScript, keine Cookies, kein Tracking**, keine Inhalte von fremden Servern
+- `tools/` – lokale Hilfsmittel, werden nicht ausgeliefert (z. B. `roadmap-editor.html` zum Pflegen der Roadmap)
 
 ## Ordner
 
@@ -42,5 +43,3 @@ docker run --rm -p 8080:80 \
 ```
 
 Danach im Browser `http://localhost:8080` öffnen.
-
-- `tools/` – lokale Hilfsmittel, werden nicht ausgeliefert (z. B. `roadmap-editor.html` zum Pflegen der Roadmap)
