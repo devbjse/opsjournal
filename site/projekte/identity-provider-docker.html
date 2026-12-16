@@ -1,0 +1,163 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Identity Provider: von der VM in Docker – opsjournal" -->
+<!--# set var="beschreibung" value="Umzug von Authentik aus einer eigenen VM in einen Compose-Stack mit gemeinsamer PostgreSQL-Datenbank: Dump und Import, ein Dollarzeichen im Passwort und eine Datenbank ohne Autostart" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Identity Provider in Docker</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">Identity Provider: von der VM in Docker</h1>
+    <p class="mb-4">
+      <a class="badge text-bg-secondary" href="/begriffe.html#sso" title="Single Sign-On">SSO</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#docker-compose">Docker Compose</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#postgresql">PostgreSQL</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#macvlan">macvlan</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#unraid">Unraid</a>
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+    <p>
+      Authentik ist mein Anmeldedienst: Mehrere Anwendungen im Homelab lassen sich darüber
+      per Single Sign-On anmelden. Er lief in einer <strong>eigenen VM</strong> auf dem
+      Hauptserver – mit eigenem Betriebssystem, fest zugewiesenen 2&nbsp;GB Arbeitsspeicher
+      und einer eigenen Datenbank im Inneren.
+    </p>
+    <p>
+      Der Hauptserver hat nur 16&nbsp;GB RAM, und das ist das Maximum seines Boards. Außerdem
+      gibt es auf ihm bereits gemeinsame Datenbankserver, damit nicht jeder Dienst seine eigene
+      Datenbank mitbringen muss. Die VM passte nicht mehr in dieses Bild.
+    </p>
+
+    <h2 class="h4 mt-5">Ziel</h2>
+    <ul>
+      <li>Authentik als Compose-Stack direkt auf dem Hauptserver, ohne eigenes Betriebssystem</li>
+      <li>Die Datenbank auf dem gemeinsamen PostgreSQL-Server statt in einem eigenen Container</li>
+      <li>Gleiche Adresse wie vorher, damit kein anderer Dienst angepasst werden muss</li>
+      <li>Startet nach einem Neustart von selbst und ist gesichert</li>
+      <li>Ein Rückweg, falls etwas schiefgeht</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Vorbereitung: ein frischer Datenbankserver</h2>
+    <p>
+      Auf dem Hauptserver lief noch ein PostgreSQL&nbsp;15 mit Resten einer früheren
+      Installation. Statt darauf aufzubauen, habe ich ihn durch einen neuen Container mit
+      <strong>PostgreSQL&nbsp;16</strong> ersetzt: leerer Datenordner, gleiche Adresse. Darin
+      ein eigener Benutzer für Authentik und eine Datenbank, die diesem Benutzer gehört.
+    </p>
+    <p>
+      Kleine Stolperstelle schon hier: <code>CREATE DATABASE</code> darf nicht in einer
+      Transaktion laufen. Im Datenbank-Werkzeug musste dafür Auto-Commit an sein.
+    </p>
+
+    <h2 class="h4 mt-5">Der Umzug</h2>
+    <ol>
+      <li>
+        <strong>Dienste in der VM stoppen, Datenbank laufen lassen.</strong> So ändert sich
+        während der Sicherung nichts mehr.
+      </li>
+      <li>
+        <strong>Dump erstellen:</strong>
+        <pre><code>pg_dump -U authentik -d authentik --no-owner --no-privileges &gt; authentik.sql</code></pre>
+        <code>--no-owner</code> und <code>--no-privileges</code> lassen Besitz- und
+        Rechteangaben weg – die Datenbank am Ziel gehört ohnehin schon dem richtigen Benutzer.
+        Am Ende der Datei stand eine Zeile <code>\unrestrict …</code>. Das ist kein Fehler,
+        sondern eine Sicherheitskorrektur von PostgreSQL für Text-Dumps; das Zielsystem muss
+        nur neu genug sein, um sie zu verstehen.
+      </li>
+      <li>
+        <strong>Dateien mitnehmen:</strong> Medien, Zertifikate, eigene Vorlagen und die
+        Konfiguration als Archiv auf den Hauptserver kopiert.
+      </li>
+      <li>
+        <strong>Importieren:</strong>
+        <pre><code>docker exec -i postgresql16 psql -U authentik -d authentik -v ON_ERROR_STOP=1 &lt; authentik.sql</code></pre>
+        <code>ON_ERROR_STOP</code> bricht beim ersten Fehler ab, statt still weiterzulaufen.
+        Danach 241 Tabellen in der Datenbank. Kurzer Schreckmoment vorher: Das
+        Datenbank-Werkzeug zeigte 0 Tabellen – der Editor stand noch auf der falschen Datenbank.
+      </li>
+      <li>
+        <strong>Compose-Datei anpassen:</strong> Den Datenbank-Dienst aus der offiziellen
+        Compose-Datei entfernt, den Datenbank-Host auf den gemeinsamen Server gesetzt und
+        Server und Worker per macvlan feste Adressen gegeben. Der Server bekam
+        <strong>dieselbe Adresse, die vorher die VM hatte</strong>.
+      </li>
+      <li>
+        <strong>Umschalten:</strong> VM aus, Stack starten. Logs ohne Warnungen und Fehler,
+        Anmeldung und Single Sign-On bei einer angebundenen Anwendung funktionierten sofort.
+        Weil die Adresse gleich blieb, musste kein anderer Dienst angepasst werden.
+      </li>
+    </ol>
+
+    <h2 class="h4 mt-5">Probleme und Lösungen</h2>
+
+    <h3 class="h5 mt-4">Ein Dollarzeichen im Passwort</h3>
+    <p>
+      Beim Prüfen der Konfiguration meldete Docker Compose
+      <code>The "…" variable is not set</code>. Das neue Datenbankpasswort enthielt ein
+      <code>$</code>, und Compose versucht in der <code>.env</code> Variablen aufzulösen –
+      außer in <strong>einfachen</strong> Anführungszeichen. Mit <code>PG_PASS='…'</code>
+      wird der Wert wörtlich übernommen.
+    </p>
+
+    <h3 class="h5 mt-4">Nach dem Neustart: nicht erreichbar</h3>
+    <p>
+      Zum Test habe ich Docker aus- und wieder eingeschaltet. Die Authentik-Container starteten,
+      der Anmeldedienst war trotzdem nicht erreichbar. Im Log stand in Dauerschleife, dass die
+      Verbindung zur Datenbank fehlschlägt. Die Ursache: Der <strong>neue
+      Datenbank-Container hatte keinen Autostart</strong>. Authentik versucht die Verbindung
+      laufend neu und kam von selbst hoch, sobald die Datenbank lief. Seitdem ist der Autostart
+      an – und mir ist klarer, wie stark der Anmeldedienst an der gemeinsamen Datenbank hängt.
+    </p>
+
+    <h3 class="h5 mt-4">Compose-Stacks und der Autostart von Unraid</h3>
+    <p>
+      Unraid zeigt per Compose gestartete Container als „3rd Party“ an; sein eigener Autostart
+      gilt dafür nicht. Erfahrungsberichte beschreiben außerdem, dass solche Container nach
+      einem Neustart nicht zuverlässig wieder hochkommen. Deshalb verwaltet jetzt das
+      Compose-Manager-Plugin den Stack und startet ihn selbst mit
+      <code>docker compose up</code>.
+    </p>
+
+    <h3 class="h5 mt-4">Der ungeplante Härtetest</h3>
+    <p>
+      Den echten Neustart des ganzen Hauptservers hatte ich noch auf der Liste – dann kam er
+      ungeplant: Einige Tage nach dem Umzug fiel der Hauptserver kurz aus und startete neu.
+      Datenbank und Anmeldedienst kamen <strong>ohne mein Zutun</strong> wieder hoch, und
+      seitdem läuft alles ohne bekannte Fehler. Die Autostart-Kette aus Datenbank-Container
+      und Compose Manager hat also den Ernstfall bestanden.
+    </p>
+
+    <h2 class="h4 mt-5">Rückweg und Sicherung</h2>
+    <ul>
+      <li>Die VM blieb nach dem Umzug zunächst ausgeschaltet erhalten. Im Notfall: Stack stoppen, VM starten. Nach gut einer Woche ohne Probleme wird sie gelöscht.</li>
+      <li>Die Datenbank sichert ein eigener Backup-Container mit eigenem Datenbankbenutzer.</li>
+      <li>Der Stack-Ordner ist Teil der täglichen Sicherung der Container-Daten und wird zusätzlich mit Duplicati versioniert gesichert.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Ergebnis und Erkenntnisse</h2>
+    <ul>
+      <li>Ein Dienst weniger mit eigenem Betriebssystem, das gepflegt werden muss.</li>
+      <li>Gleiche Adresse behalten spart beim Umzug die meiste Arbeit – niemand merkt den Wechsel.</li>
+      <li>Abhängigkeiten zeigen sich erst beim Neustart: Ein Neustart-Test gehört zu jedem Umzug.</li>
+      <li>Ein gemeinsamer Datenbankserver spart Ressourcen, ist aber eine gemeinsame Abhängigkeit.</li>
+      <li>In <code>.env</code>-Dateien einfache Anführungszeichen für Passwörter mit Sonderzeichen.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Nächste Schritte</h2>
+    <ul>
+      <li><s>Einen echten Neustart des ganzen Hauptservers testen.</s> Ungeplant bestanden, siehe oben.</li>
+      <li>Die alte VM löschen und die Umzugsdateien aufräumen.</li>
+      <li>Eine veraltete Pfad-Variable aus der Konfiguration entfernen (vorher testen).</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
