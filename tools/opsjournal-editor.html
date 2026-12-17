@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>opsjournal-Editor</title>
+<style>
+  :root{--bg:#16191c;--bg2:#1d2125;--bg3:#262b30;--rand:#343a40;--text:#ece6d8;--grau:#9aa1a8;
+        --blau:#4677c5;--hblau:#7a9cd6;--orange:#b9672e;--horange:#d08447;--rot:#e06c5a;--gruen:#6fbf73}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.65rem 1rem;background:var(--bg2);border-bottom:1px solid var(--rand);position:sticky;top:0;z-index:5}
+  header h1{font-size:1.1rem;margin:0 .75rem 0 0} header h1 b{color:var(--blau)} header h1 i{color:var(--orange);font-style:normal}
+  nav.reiter{display:flex;gap:.25rem;padding:.5rem 1rem 0;border-bottom:1px solid var(--rand);background:var(--bg2)}
+  nav.reiter button{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:none}
+  nav.reiter button.aktiv{background:var(--bg);color:var(--horange);border-color:var(--horange)}
+  button,.knopf{background:var(--bg3);color:var(--text);border:1px solid var(--rand);border-radius:.375rem;padding:.35rem .7rem;font:inherit;cursor:pointer}
+  button:hover,.knopf:hover{border-color:var(--horange);color:#fff}
+  button.haupt{background:#3d69b0;border-color:#3d69b0;color:#fff} button.haupt:hover{background:#a35a26;border-color:#a35a26}
+  button.klein{padding:.1rem .45rem;font-size:.85rem} button.gefahr:hover{border-color:var(--rot);color:var(--rot)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input[type=file]{display:none}
+  .status{margin-left:auto;font-size:.85rem;color:var(--grau)}
+  .reiterinhalt{padding:1rem} .reiterinhalt[hidden]{display:none}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem}
+  @media (max-width:1100px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--bg2);border:1px solid var(--rand);border-radius:.5rem;padding:1rem;margin-bottom:1rem}
+  .panel h2{font-size:1rem;margin:0 0 .75rem;color:var(--horange)}
+  label{display:block;font-size:.85rem;color:var(--grau);margin:.6rem 0 .2rem}
+  input[type=text],textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--rand);border-radius:.375rem;padding:.4rem .5rem;font:inherit}
+  textarea{min-height:4.5rem;resize:vertical} textarea.code{font:13px/1.4 ui-monospace,Consolas,monospace;min-height:6rem}
+  input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--blau);outline-offset:1px}
+  .zeile{display:flex;gap:.5rem;align-items:flex-end;flex-wrap:wrap} .zeile>*{flex:1;min-width:8rem}
+  .hinweis{color:var(--grau);font-size:.85rem;margin:.3rem 0} .hinweis code,code{color:var(--horange)}
+  .zaehler{font-size:.8rem;color:var(--grau);text-align:right} .zaehler.warn{color:var(--rot)}
+  .chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem} .chip{display:inline-flex;align-items:center;gap:.2rem}
+  .badge{display:inline-block;font-size:.72rem;padding:.1rem .45rem;border-radius:.3rem;background:rgba(185,103,46,.18);color:var(--horange);border:1px solid rgba(185,103,46,.45);margin:0 .2rem .2rem 0}
+  .badge.fehlt{background:rgba(224,108,90,.15);color:var(--rot);border-color:var(--rot)}
+  .badge.neu{background:rgba(111,191,115,.15);color:var(--gruen);border-color:var(--gruen)}
+  .block{background:var(--bg);border:1px solid var(--rand);border-left:3px solid var(--grau);border-radius:.375rem;padding:.5rem .6rem;margin:.5rem 0}
+  .block[data-typ=h2]{border-left-color:var(--horange)} .block[data-typ=h3]{border-left-color:var(--hblau)}
+  .block .kopf{display:flex;gap:.3rem;align-items:center;margin-bottom:.35rem} .block .kopf select{width:auto;padding:.15rem .3rem;font-size:.85rem} .block .kopf .platz{flex:1}
+  .block textarea{min-height:3rem}
+  .einfuegen{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.6rem}
+  .pruef{padding-left:1.1rem;margin:0} .pruef li{margin:.15rem 0;font-size:.88rem}
+  .pruef .ok{color:var(--gruen)} .pruef .fehler{color:var(--rot)} .pruef .info{color:var(--grau)}
+  .vorschau{background:var(--bg);border:1px solid var(--rand);border-radius:.5rem;padding:1.25rem 1.5rem;max-height:70vh;overflow:auto}
+  .vorschau h1{font-size:2rem;font-weight:500;margin:.2rem 0 .8rem} .vorschau h2{font-size:1.5rem;font-weight:500;margin:2.2rem 0 .6rem}
+  .vorschau h3{font-size:1.25rem;font-weight:500;margin:1.4rem 0 .5rem} .vorschau a{color:var(--hblau)} .vorschau code{font-size:.875em}
+  .vorschau pre{background:var(--bg2);padding:.6rem .8rem;border-radius:.375rem;overflow:auto} .vorschau pre code{color:var(--text)}
+  .vorschau table{border-collapse:collapse;width:100%;font-size:.9rem} .vorschau th,.vorschau td{border-bottom:1px solid var(--rand);padding:.3rem .4rem;text-align:left}
+  .vorschau .text-body-secondary{color:var(--grau)} .vorschau .breadcrumb{font-size:.85rem;color:var(--grau);margin-bottom:.8rem;list-style:none;padding:0;display:flex;gap:.4rem}
+  .vorschau img{max-width:100%;background:#212529} .vorschau figcaption{color:var(--grau);font-size:.85rem}
+  /* Roadmap */
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem} @media (max-width:900px){.board{grid-template-columns:1fr}}
+  .spalte{background:var(--bg2);border-radius:.5rem;border-top:3px solid var(--grau);padding:.75rem;min-height:12rem}
+  .spalte[data-id=geplant]{border-top-color:var(--hblau)} .spalte[data-id=arbeit]{border-top-color:var(--horange)} .spalte[data-id=fertig]{border-top-color:var(--blau)}
+  .spalte h2{font-size:1.05rem;margin:0 0 .75rem;display:flex;align-items:center;gap:.5rem} .zahl{background:#000;border-radius:1rem;padding:0 .55rem;font-size:.8rem}
+  .spalte h2 button{margin-left:auto} .liste{min-height:4rem;border-radius:.375rem} .liste.ziel{outline:2px dashed var(--horange);outline-offset:2px}
+  .karte{background:var(--bg);border:1px solid var(--rand);border-radius:.375rem;padding:.6rem .7rem;margin-bottom:.6rem;cursor:grab}
+  .karte.zieht{opacity:.4} .karte:hover{border-color:var(--horange)} .karte h3{font-size:.95rem;margin:0 0 .3rem} .karte h3 a{color:var(--hblau);text-decoration:none}
+  .karte .zusatz{color:var(--grau);font-weight:400;font-size:.8rem} .karte p{margin:0 0 .4rem;font-size:.85rem;color:#d6d0c2}
+  .aktionen{display:flex;gap:.25rem;flex-wrap:wrap;margin-top:.35rem} .warn{color:var(--rot);font-size:.8rem;margin:.2rem 0}
+  /* Begriffe */
+  .begriff{background:var(--bg);border:1px solid var(--rand);border-radius:.375rem;padding:.5rem .7rem;margin:.4rem 0}
+  .begriff.problem{border-color:var(--rot)} .begriff.neu{border-left:3px solid var(--gruen)}
+  .begriff .kopf{display:flex;gap:.5rem;align-items:baseline} .begriff .kopf b{font-size:1rem} .begriff .kopf small{color:var(--grau)} .begriff .kopf .platz{flex:1}
+  .begriff .dd{font-size:.88rem;color:#d6d0c2;margin-top:.2rem}
+  dialog{background:var(--bg2);color:var(--text);border:1px solid var(--rand);border-radius:.5rem;width:min(900px,96vw);padding:1rem 1.25rem}
+  dialog::backdrop{background:rgba(0,0,0,.6)} dialog h2{margin:.2rem 0 .8rem;font-size:1.1rem}
+  .knoepfe{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.8rem;flex-wrap:wrap}
+  .dateiliste{list-style:none;padding:0;margin:0} .dateiliste li{display:flex;gap:.5rem;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--rand)}
+  .dateiliste li .was{flex:1} .dateiliste li small{color:var(--grau)}
+  #ausgabe{width:100%;min-height:20rem;font:12px/1.4 ui-monospace,Consolas,monospace}
+  .leer{border:1px dashed var(--rand);border-radius:.5rem;padding:2rem;text-align:center;color:var(--grau)}
+</style>
+</head>
+<body>
+<header>
+  <h1><b>OPS</b><i>JOURNAL</i> · Editor</h1>
+  <label class="knopf" for="ordner" title="Liest begriffe.html, roadmap.html, projekte.html und alle Artikel">site-Ordner öffnen</label>
+  <input type="file" id="ordner" webkitdirectory directory multiple>
+  <label class="knopf" for="dateien">Dateien öffnen</label>
+  <input type="file" id="dateien" multiple accept=".html,text/html">
+  <button id="btnSperrliste">Sperrliste</button>
+  <button class="haupt" id="btnVeroeffentlichen">Veröffentlichen …</button>
+  <span class="status" id="status">Noch nichts geladen.</span>
+</header>
+<nav class="reiter">
+  <button data-reiter="artikel" class="aktiv">Artikel</button>
+  <button data-reiter="roadmap">Roadmap</button>
+  <button data-reiter="begriffe">Begriffe</button>
+</nav>
+
+<!-- ================= ARTIKEL ================= -->
+<section class="reiterinhalt" id="r-artikel">
+  <div class="panel">
+    <div class="zeile">
+      <div>
+        <label for="artikelWahl">Artikel</label>
+        <select id="artikelWahl"></select>
+      </div>
+      <div style="flex:0 0 auto;min-width:0">
+        <button id="btnNeu">Neuer Artikel</button>
+        <button id="btnEntwurfSpeichern">Entwurf als Datei</button>
+        <label class="knopf" for="dateiEntwurf" style="display:inline-block">Entwurf laden</label><input type="file" id="dateiEntwurf" accept=".json,application/json">
+      </div>
+    </div>
+  </div>
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <h2>Seite</h2>
+        <div class="zeile">
+          <div><label for="fDatei">Dateiname (in <code>site/projekte/</code>, ohne .html)</label><input type="text" id="fDatei" placeholder="z. B. netbird-vpn"></div>
+          <div><label for="fKurz">Kurztitel (Brotkrumen)</label><input type="text" id="fKurz"></div>
+        </div>
+        <label for="fTitel">Überschrift (Seitentitel bekommt „ – opsjournal“)</label><input type="text" id="fTitel">
+        <label for="fBeschreibung">Beschreibung (Suchmaschinen, Linkvorschau)</label><textarea id="fBeschreibung" style="min-height:3.2rem"></textarea>
+        <div class="zaehler" id="zBeschreibung"></div>
+        <label>Badges</label>
+        <div class="zeile"><select id="fBegriff"></select><button type="button" id="btnBadgeAdd" style="flex:0 0 auto;min-width:0">hinzufügen</button></div>
+        <details style="margin-top:.4rem"><summary class="hinweis" style="cursor:pointer">Neuen Begriff anlegen …</summary>
+          <div class="zeile">
+            <input type="text" id="nbId" placeholder="id, z. B. netbird">
+            <input type="text" id="nbText" placeholder="Anzeige, z. B. NetBird">
+            <input type="text" id="nbTitle" placeholder="Langform (optional)">
+          </div>
+          <textarea id="nbDd" placeholder="Erklärung für die Begriffsseite (Pflicht)"></textarea>
+          <button type="button" id="btnBegriffNeu">Begriff anlegen und als Badge setzen</button>
+        </details>
+        <div class="chips" id="fChips"></div>
+        <label for="fKarte">Text für die Karte auf projekte.html</label><textarea id="fKarte" style="min-height:3rem"></textarea>
+      </section>
+      <section class="panel">
+        <h2>Roadmap</h2>
+        <div class="zeile">
+          <div><label for="rmKarte">Karte auf der Roadmap</label><select id="rmKarte"></select></div>
+          <div><label for="rmSpalte">Spalte</label><select id="rmSpalte"></select></div>
+          <div><label for="rmZusatz">Zusatz (optional)</label><input type="text" id="rmZusatz" placeholder="z. B. Teil 1 online"></div>
+        </div>
+        <p class="hinweis">Beim Veröffentlichen bekommt die Karte den Link auf diesen Artikel und wandert in die gewählte Spalte. „Neue Karte“ legt eine an (Titel und Kartentext vom Artikel).</p>
+      </section>
+      <section class="panel">
+        <h2>Inhalt</h2>
+        <p class="hinweis">Im Text: <code>**fett**</code>, <code>*kursiv*</code>, <code>`code`</code>, <code>~~durchgestrichen~~</code>, <code>[Linktext](/projekte/xyz.html)</code>. Listen: eine Zeile je Punkt. Tabelle: Zellen mit <code>|</code>, erste Zeile = Kopf. Bild: Zeile 1 Pfad, Zeile 2 Alternativtext, Zeile 3 Bildunterschrift.</p>
+        <div id="bloecke"></div>
+        <div class="einfuegen">
+          <button data-neu="h2">+ Abschnitt</button><button data-neu="h3">+ Unterabschnitt</button><button data-neu="p">+ Absatz</button>
+          <button data-neu="ul">+ Liste</button><button data-neu="ol">+ Nummeriert</button><button data-neu="code">+ Code</button>
+          <button data-neu="tabelle">+ Tabelle</button><button data-neu="bild">+ Bild</button><button data-neu="hinweis">+ Grauer Hinweis</button>
+          <button id="btnGliederung">Standardgliederung</button>
+        </div>
+      </section>
+    </div>
+    <div>
+      <section class="panel"><h2>Prüfung (alle Dateien)</h2><ul class="pruef" id="pruefung"></ul></section>
+      <section class="panel"><h2>Vorschau</h2><div class="vorschau" id="vorschau"></div></section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROADMAP ================= -->
+<section class="reiterinhalt" id="r-roadmap" hidden>
+  <div id="rmLeer" class="leer">Zuerst den <b>site-Ordner</b> oder <code>roadmap.html</code> öffnen.</div>
+  <div id="board" class="board" hidden></div>
+</section>
+
+<!-- ================= BEGRIFFE ================= -->
+<section class="reiterinhalt" id="r-begriffe" hidden>
+  <div class="panel">
+    <div class="zeile">
+      <div><label for="bgFilter">Suchen</label><input type="text" id="bgFilter" placeholder="Begriff oder id"></div>
+      <div style="flex:0 0 auto;min-width:0"><button id="btnBgNeu">+ Neuer Begriff</button></div>
+    </div>
+    <p class="hinweis">Die Liste wird beim Veröffentlichen automatisch alphabetisch sortiert. Erklärungen dürfen einfache HTML-Auszeichnung enthalten (z. B. <code>&lt;code&gt;</code>).</p>
+  </div>
+  <div id="bgLeer" class="leer">Zuerst den <b>site-Ordner</b> oder <code>begriffe.html</code> öffnen.</div>
+  <div id="bgListe"></div>
+</section>
+
+<!-- ================= DIALOGE ================= -->
+<dialog id="dlgKarte"><form method="dialog" id="formKarte">
+  <h2 id="dkTitel">Karte bearbeiten</h2>
+  <label for="kTitel">Titel</label><input type="text" id="kTitel" required>
+  <label for="kText">Text</label><textarea id="kText"></textarea>
+  <div class="zeile">
+    <div><label for="kLink">Link (optional)</label><input type="text" id="kLink" placeholder="/projekte/xyz.html"></div>
+    <div><label for="kZusatz">Zusatz (optional)</label><input type="text" id="kZusatz"></div>
+    <div><label for="kSpalte">Spalte</label><select id="kSpalte"></select></div>
+  </div>
+  <label>Badges</label>
+  <div class="zeile"><select id="kBegriff"></select><button type="button" id="kBadgeAdd" style="flex:0 0 auto;min-width:0">hinzufügen</button></div>
+  <div class="chips" id="kChips"></div>
+  <div class="knoepfe"><button type="button" class="gefahr" id="kLoeschen">Löschen</button><span style="flex:1"></span>
+    <button type="button" id="kAbbrechen">Abbrechen</button><button type="submit" class="haupt">Übernehmen</button></div>
+</form></dialog>
+
+<dialog id="dlgBegriff"><form method="dialog" id="formBegriff">
+  <h2 id="dbTitel">Begriff</h2>
+  <div class="zeile">
+    <div><label for="bId">id (Sprungziel)</label><input type="text" id="bId" required></div>
+    <div><label for="bText">Anzeige</label><input type="text" id="bText" required></div>
+    <div><label for="bTitle">Langform (optional)</label><input type="text" id="bTitle"></div>
+  </div>
+  <label for="bDd">Erklärung</label><textarea id="bDd" style="min-height:7rem"></textarea>
+  <div class="knoepfe"><button type="button" class="gefahr" id="bLoeschen">Löschen</button><span style="flex:1"></span>
+    <button type="button" id="bAbbrechen">Abbrechen</button><button type="submit" class="haupt">Übernehmen</button></div>
+</form></dialog>
+
+<dialog id="dlgVeroeff">
+  <h2>Veröffentlichen</h2>
+  <ul class="pruef" id="vPruefung"></ul>
+  <h2 style="margin-top:1rem">Geänderte Dateien</h2>
+  <ul class="dateiliste" id="vDateien"></ul>
+  <p class="hinweis">Dateien herunterladen und in die angegebenen Ordner unter <code>site/</code> kopieren (vorhandene ersetzen), lokal testen, committen.</p>
+  <textarea id="ausgabe" readonly hidden></textarea>
+  <div class="knoepfe"><button id="vAlle" class="haupt">Alle herunterladen</button><button id="vZu">Schließen</button></div>
+</dialog>
+
+<dialog id="dlgSperr">
+  <h2>Sperrliste für die Anonymisierung</h2>
+  <p class="hinweis">Ein Begriff pro Zeile (echte Hostnamen, Domains, Gerätenamen, Benutzernamen). Bleibt nur in diesem Browser und landet <b>nicht</b> im Repo. IP-, MAC- und E-Mail-Adressen werden immer geprüft.</p>
+  <textarea id="sperrText" class="code" style="min-height:14rem"></textarea>
+  <div class="knoepfe"><button id="sperrZu">Abbrechen</button><button class="haupt" id="sperrOk">Speichern</button></div>
+</dialog>
+
+<script>
+"use strict";
+/* ===================================================================
+   Gemeinsamer Zustand
+   =================================================================== */
+const K_STAND = "opsjournal-editor-v1", K_SPERR = "opsjournal-artikel-sperrliste-v1", K_ALT_ARTIKEL = "opsjournal-artikel-editor-v1";
+const SPALTEN = [{id:"geplant",name:"Geplant",klasse:"board-geplant"},{id:"arbeit",name:"In Arbeit",klasse:"board-arbeit"},{id:"fertig",name:"Abgeschlossen",klasse:"board-fertig"}];
+const TYPEN = {h2:"Abschnitt (h2)",h3:"Unterabschnitt (h3)",p:"Absatz",ul:"Liste",ol:"Nummerierte Liste",code:"Code",tabelle:"Tabelle",bild:"Bild",hinweis:"Grauer Hinweis"};
+const PLATZHALTER = /ERKLÄRUNG EINTRAGEN|TODO|XXX|lorem ipsum/i;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const deSort = (x, y) => x.localeCompare(y, "de", {sensitivity:"base"});
+
+let S = {
+  orig: {begriffe:"", roadmap:"", projekte:""},   // Originaltexte der Dateien
+  begriffe: [],                                    // [{id,text,title,dd,neu}]
+  bgRahmen: null,                                  // {vor, nach}
+  rm: null,                                        // {vor, nach, karten:{geplant:[],arbeit:[],fertig:[]}}
+  artikelListe: {},                                // name -> html (aus dem Ordner)
+  a: neuerArtikel(),                               // aktueller Artikel
+  aQuelle: ""                                      // Dateiname des geöffneten Artikels ("" = neu)
+};
+function neuerArtikel(){ return {datei:"",kurz:"",titel:"",beschreibung:"",karte:"",badges:[],bloecke:[],rmKarte:"neu",rmSpalte:"fertig",rmZusatz:""}; }
+function status(t){ $("#status").textContent = t; }
+function sichern(){ try{ localStorage.setItem(K_STAND, JSON.stringify(S)); }catch(e){ status("Hinweis: Browser-Speicher voll oder gesperrt – Entwurf nicht zwischengespeichert."); } }
+function sperrliste(){ try{ return (localStorage.getItem(K_SPERR)||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }catch(e){ return []; } }
+function begriff(id){ return S.begriffe.find(b => b.id === id); }
+
+/* ---------- Mini-Auszeichnung ---------- */
+function inline(t){
+  let s = esc(t).replace(/\u00a0/g, "&nbsp;"); const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push("<code>" + c + "</code>"); return "\u0000" + (codes.length-1) + "\u0000"; });
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, txt, url) => '<a href="' + url + '">' + txt + '</a>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/~~([^~]+)~~/g, "<s>$1</s>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[+i]);
+}
+function zuText(node){
+  let r = "";
+  node.childNodes.forEach(n => {
+    if(n.nodeType === 3){ r += n.textContent; return; } if(n.nodeType !== 1) return;
+    const t = n.tagName.toLowerCase(), innen = zuText(n);
+    if(t === "strong" || t === "b") r += "**" + innen + "**"; else if(t === "em" || t === "i") r += "*" + innen + "*";
+    else if(t === "s" || t === "del") r += "~~" + innen + "~~"; else if(t === "code") r += "`" + n.textContent + "`";
+    else if(t === "a") r += "[" + innen + "](" + (n.getAttribute("href")||"") + ")"; else if(t === "br") r += " "; else r += innen;
+  });
+  return r.replace(/[ \t\r\n\f]+/g, " ").trim();
+}
+function blockBereich(html, startMuster){
+  const start = html.indexOf(startMuster); if(start < 0) return null;
+  const tag = startMuster.match(/^<(\w+)/)[1], re = new RegExp("<\\/?" + tag + "\\b[^>]*>", "gi");
+  re.lastIndex = start; let tiefe = 0, m;
+  while((m = re.exec(html))){ tiefe += m[0][1] === "/" ? -1 : 1; if(tiefe === 0) return {anfang: html.lastIndexOf("\n", start) + 1, ende: re.lastIndex, block: html.slice(start, re.lastIndex)}; }
+  return null;
+}
+
+/* ===================================================================
+   Einlesen
+   =================================================================== */
+function begriffeLesen(html){
+  const t = blockBereich(html, '<dl class="begriffe">'); if(!t) throw new Error('begriffe.html: <dl class="begriffe"> nicht gefunden.');
+  const doc = new DOMParser().parseFromString(t.block, "text/html"), liste = [];
+  doc.querySelectorAll("dl > dt[id]").forEach(dt => {
+    const sp = dt.querySelector("span"), k = dt.cloneNode(true); k.querySelectorAll("span").forEach(x => x.remove());
+    let dd = dt.nextElementSibling; while(dd && dd.tagName !== "DD") dd = dd.nextElementSibling;
+    liste.push({id:dt.id, text:k.textContent.trim(), title: sp ? sp.textContent.replace(/^\s*[–-]\s*/, "").trim() : "", dd: dd ? dd.innerHTML.trim() : "", neu:false});
+  });
+  S.orig.begriffe = html; S.begriffe = liste; S.bgRahmen = {vor: html.slice(0, t.anfang), nach: html.slice(t.ende)};
+}
+function roadmapLesen(html){
+  const t = blockBereich(html, '<div class="row g-4">'); if(!t) throw new Error('roadmap.html: <div class="row g-4"> nicht gefunden.');
+  const doc = new DOMParser().parseFromString(t.block, "text/html"), karten = {geplant:[],arbeit:[],fertig:[]};
+  for(const sp of SPALTEN){
+    const box = doc.querySelector("." + sp.klasse); if(!box) throw new Error("roadmap.html: Spalte " + sp.name + " fehlt.");
+    box.querySelectorAll(":scope > .card").forEach(c => {
+      const h3 = c.querySelector(".card-title"), a = h3 && h3.querySelector("a"), zus = h3 && h3.querySelector("span.text-body-secondary"), p = c.querySelector(".card-text");
+      let titel = a ? a.textContent : ""; if(!a && h3){ const k = h3.cloneNode(true); k.querySelectorAll("span").forEach(x => x.remove()); titel = k.textContent; }
+      karten[sp.id].push({titel: titel.replace(/\s+/g," ").trim(), link: a ? a.getAttribute("href") : "", zusatz: zus ? zus.textContent.replace(/^\s*·\s*/, "").trim() : "",
+        text: p ? p.textContent.replace(/\s+/g," ").trim() : "",
+        badges: [...c.querySelectorAll(".card-footer .badge")].map(b => ({id:((b.getAttribute("href")||"").split("#")[1])||"", text:b.textContent.trim(), title:b.getAttribute("title")||""}))});
+    });
+  }
+  S.orig.roadmap = html; S.rm = {vor: html.slice(0, t.anfang), nach: html.slice(t.ende), karten};
+}
+function projekteLesen(html){ if(!html.includes("<!-- Ende Karte -->")) throw new Error("projekte.html: Markierung <!-- Ende Karte --> nicht gefunden."); S.orig.projekte = html; }
+function artikelLesen(html, name){
+  const set = n => { const m = html.match(new RegExp('<!--#\\s*set\\s+var="' + n + '"\\s+value="([^"]*)"\\s*-->')); return m ? m[1] : ""; };
+  const doc = new DOMParser().parseFromString(html, "text/html"), art = doc.querySelector("article");
+  if(!art) throw new Error(name + ": kein <article> gefunden.");
+  const n = neuerArtikel(); let codeInListe = 0;
+  n.datei = name.replace(/^.*[\\/]/, "").replace(/\.html$/i, "");
+  n.titel = ((art.querySelector("h1")||{}).textContent || set("titel").replace(/ – opsjournal$/, "")).trim();
+  n.beschreibung = set("beschreibung");
+  const bc = art.querySelector(".breadcrumb-item.active"); n.kurz = bc ? bc.textContent.trim() : "";
+  let badgeP = null; art.querySelectorAll(":scope > p").forEach(p => { if(!badgeP && p.querySelector(".badge")) badgeP = p; });
+  if(badgeP) n.badges = [...badgeP.querySelectorAll(".badge")].map(b => ({id:((b.getAttribute("href")||"").split("#")[1])||"", text:b.textContent.trim(), title:b.getAttribute("title")||""}));
+  for(const el of art.children){
+    const t = el.tagName.toLowerCase(); if(t === "nav" || t === "h1" || el === badgeP) continue;
+    if(t === "h2" || t === "h3") n.bloecke.push({typ:t, text:zuText(el)});
+    else if(t === "p") n.bloecke.push({typ: el.classList.contains("text-body-secondary") ? "hinweis" : "p", text:zuText(el)});
+    else if(t === "ul" || t === "ol") n.bloecke.push({typ:t, text:[...el.children].map(li => { const k = li.cloneNode(true); if(k.querySelector("pre")) codeInListe++; k.querySelectorAll("pre").forEach(x => x.remove()); return zuText(k); }).join("\n")});
+    else if(t === "figure"){ const img = el.querySelector("img"), cap = el.querySelector("figcaption"); n.bloecke.push({typ:"bild", text:[img ? img.getAttribute("src") : "", img ? (img.getAttribute("alt")||"") : "", cap ? zuText(cap) : ""].join("\n")}); }
+    else if(t === "pre") n.bloecke.push({typ:"code", text:el.textContent.replace(/\n$/, "")});
+    else if(el.querySelector && el.querySelector("table")){ const tb = el.querySelector("table"); n.bloecke.push({typ:"tabelle", text:[...tb.querySelectorAll("tr")].map(tr => [...tr.children].map(td => zuText(td)).join(" | ")).join("\n")}); }
+  }
+  // passende Roadmap-Karte suchen
+  if(S.rm) for(const sp of SPALTEN) S.rm.karten[sp.id].forEach((k, i) => { if(k.link === "/projekte/" + n.datei + ".html"){ n.rmKarte = sp.id + ":" + i; n.rmSpalte = sp.id; n.rmZusatz = k.zusatz; } });
+  if(n.rmKarte === "neu") n.rmKarte = "keine";
+  // Kartentext aus projekte.html übernehmen
+  if(S.orig.projekte){
+    const i = S.orig.projekte.indexOf('href="/projekte/' + n.datei + '.html"');
+    if(i >= 0){ const m = S.orig.projekte.slice(i).match(/<p class="card-text">\s*([\s\S]*?)\s*<\/p>/); if(m) n.karte = new DOMParser().parseFromString(m[1], "text/html").body.textContent.replace(/\s+/g, " ").trim(); }
+  }
+  S.a = n; S.aQuelle = n.datei;
+  if(codeInListe) alert(codeInListe + " Listenpunkt(e) enthielten Code-Blöcke. Diese wurden beim Einlesen weggelassen – den Artikel besser weiter von Hand pflegen.");
+}
+function dateienLesen(files){
+  const lesen = f => new Promise((ok, fehler) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = fehler; r.readAsText(f, "utf-8"); });
+  const relevant = [...files].filter(f => /\.html$/i.test(f.name) && !/\/partials\//.test(f.webkitRelativePath || "") && !/\/tools\//.test(f.webkitRelativePath || ""));
+  return Promise.all(relevant.map(f => lesen(f).then(t => ({name:f.name, pfad:f.webkitRelativePath || f.name, text:t})))).then(liste => {
+    const meld = [];
+    const nimm = n => liste.find(x => x.name === n && !/projekte\//.test(x.pfad.replace(/^[^/]*\//, "").replace(/projekte\.html$/, "")));
+    try{ const b = nimm("begriffe.html"); if(b){ begriffeLesen(b.text); meld.push(S.begriffe.length + " Begriffe"); } }catch(e){ alert(e.message); }
+    try{ const r = nimm("roadmap.html"); if(r){ roadmapLesen(r.text); meld.push("Roadmap"); } }catch(e){ alert(e.message); }
+    try{ const p = nimm("projekte.html"); if(p){ projekteLesen(p.text); meld.push("Projektübersicht"); } }catch(e){ alert(e.message); }
+    const artikel = liste.filter(x => /(^|\/)projekte\/[^/]+\.html$/.test(x.pfad) || (!x.pfad.includes("/") && !["begriffe.html","roadmap.html","projekte.html","index.html","impressum.html","datenschutz.html","404.html"].includes(x.name)));
+    artikel.forEach(x => S.artikelListe[x.name.replace(/\.html$/i, "")] = x.text);
+    if(artikel.length) meld.push(artikel.length + " Artikel");
+    status(meld.length ? "Geladen: " + meld.join(", ") + "." : "Keine passenden Dateien gefunden.");
+    if(artikel.length === 1 && !liste.some(x => x.name === "roadmap.html")) { try{ artikelLesen(artikel[0].text, artikel[0].name); }catch(e){ alert(e.message); } }
+    sichern(); allesZeigen();
+  });
+}
+$("#ordner").onchange = e => { dateienLesen(e.target.files); e.target.value = ""; };
+$("#dateien").onchange = e => { dateienLesen(e.target.files); e.target.value = ""; };
+
+/* ===================================================================
+   Reiter
+   =================================================================== */
+document.querySelector("nav.reiter").onclick = e => {
+  const b = e.target.closest("[data-reiter]"); if(!b) return;
+  document.querySelectorAll("nav.reiter button").forEach(x => x.classList.toggle("aktiv", x === b));
+  document.querySelectorAll(".reiterinhalt").forEach(x => x.hidden = x.id !== "r-" + b.dataset.reiter);
+  allesZeigen();
+};
+function allesZeigen(){ artikelFormular(); roadmapZeigen(); begriffeZeigen(); artikelAktualisieren(); }
+
+/* ===================================================================
+   Reiter ARTIKEL
+   =================================================================== */
+const FELDER = {fDatei:"datei", fKurz:"kurz", fTitel:"titel", fBeschreibung:"beschreibung", fKarte:"karte", rmZusatz:"rmZusatz"};
+function begriffOptionen(){ const l = [...S.begriffe].sort((x, y) => deSort(x.text, y.text)); return l.length ? l.map(b => '<option value="' + esc(b.id) + '">' + esc(b.text) + ' (#' + esc(b.id) + ')' + (b.neu ? ' – neu' : '') + '</option>').join("") : '<option value="">– begriffe.html nicht geladen –</option>'; }
+function artikelFormular(){
+  const a = S.a;
+  $("#artikelWahl").innerHTML = '<option value="">' + (S.aQuelle ? "– geöffnet: " + esc(S.aQuelle) + " –" : (a.datei ? "– neuer Artikel: " + esc(a.datei) + " –" : "– neuer Artikel –")) + '</option>' +
+    Object.keys(S.artikelListe).sort().map(n => '<option value="' + esc(n) + '">' + esc(n) + '.html öffnen</option>').join("");
+  for(const [id, k] of Object.entries(FELDER)) if(document.activeElement !== $("#" + id)) $("#" + id).value = a[k] || "";
+  $("#fBegriff").innerHTML = begriffOptionen();
+  let opt = '<option value="keine">– keine Roadmap-Änderung –</option><option value="neu">+ neue Karte anlegen</option>';
+  if(S.rm) for(const sp of SPALTEN) S.rm.karten[sp.id].forEach((k, i) => opt += '<option value="' + sp.id + ':' + i + '">' + esc(sp.name + ": " + k.titel) + '</option>');
+  $("#rmKarte").innerHTML = opt; $("#rmKarte").value = a.rmKarte || "keine";
+  $("#rmSpalte").innerHTML = SPALTEN.map(s => '<option value="' + s.id + '">' + s.name + '</option>').join(""); $("#rmSpalte").value = a.rmSpalte || "fertig";
+  chipsZeigen(); bloeckeZeigen();
+}
+for(const [id, k] of Object.entries(FELDER)) $("#" + id).addEventListener("input", e => { S.a[k] = e.target.value; sichern(); artikelAktualisieren(); });
+$("#rmKarte").onchange = e => { S.a.rmKarte = e.target.value; const [sp, i] = e.target.value.split(":"); if(S.rm && S.rm.karten[sp] && S.rm.karten[sp][+i]){ S.a.rmSpalte = sp; S.a.rmZusatz = S.rm.karten[sp][+i].zusatz; } sichern(); artikelFormular(); artikelAktualisieren(); };
+$("#rmSpalte").onchange = e => { S.a.rmSpalte = e.target.value; sichern(); };
+$("#artikelWahl").onchange = e => {
+  const n = e.target.value; if(!n) return;
+  if(!confirm("Aktuellen Artikel durch " + n + ".html ersetzen? Nicht als Datei gesicherte Änderungen gehen verloren.")){ e.target.value = ""; return; }
+  try{ artikelLesen(S.artikelListe[n], n + ".html"); status(n + ".html geöffnet."); }catch(x){ alert(x.message); }
+  sichern(); allesZeigen();
+};
+$("#btnNeu").onclick = () => { if(confirm("Neuen, leeren Artikel anfangen?")){ S.a = neuerArtikel(); S.aQuelle = ""; sichern(); allesZeigen(); } };
+function chipsZeigen(){
+  $("#fChips").innerHTML = S.a.badges.map((b, i) => { const g = begriff(b.id);
+    return '<span class="chip"><span class="badge' + (b.id && !g && S.begriffe.length ? " fehlt" : (g && g.neu ? " neu" : "")) + '">' + esc(b.text) + (b.id ? " <small>#" + esc(b.id) + "</small>" : "") + '</span><button class="klein" data-bl="' + i + '" title="nach links">◀</button><button class="klein" data-bw="' + i + '" title="entfernen">✕</button></span>'; }).join("");
+}
+$("#fChips").onclick = e => {
+  const w = e.target.closest("[data-bw]"), l = e.target.closest("[data-bl]"), B = S.a.badges;
+  if(w) B.splice(+w.dataset.bw, 1); else if(l && +l.dataset.bl > 0){ const i = +l.dataset.bl; [B[i-1], B[i]] = [B[i], B[i-1]]; } else return;
+  sichern(); chipsZeigen(); artikelAktualisieren();
+};
+$("#btnBadgeAdd").onclick = () => { const id = $("#fBegriff").value, g = begriff(id); if(!g || S.a.badges.some(b => b.id === id)) return; S.a.badges.push({id, text:g.text, title:g.title}); sichern(); chipsZeigen(); artikelAktualisieren(); };
+$("#btnBegriffNeu").onclick = () => {
+  const id = $("#nbId").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-"), text = $("#nbText").value.trim(), title = $("#nbTitle").value.trim(), dd = $("#nbDd").value.trim();
+  if(!id || !text){ alert("id und Anzeige ausfüllen."); return; } if(!dd){ alert("Bitte gleich die Erklärung für die Begriffsseite eintragen."); $("#nbDd").focus(); return; }
+  if(begriff(id)){ alert("Die id „" + id + "“ gibt es schon."); return; }
+  S.begriffe.push({id, text, title, dd: inline(dd), neu:true});
+  if(!S.a.badges.some(b => b.id === id)) S.a.badges.push({id, text, title});
+  ["#nbId","#nbText","#nbTitle","#nbDd"].forEach(s => $(s).value = ""); sichern(); allesZeigen();
+};
+function bloeckeZeigen(){
+  const box = $("#bloecke"), fokus = document.activeElement && document.activeElement.closest && document.activeElement.closest("#bloecke");
+  if(fokus) return; box.innerHTML = "";
+  S.a.bloecke.forEach((b, i) => {
+    const d = document.createElement("div"); d.className = "block"; d.dataset.typ = b.typ; d.dataset.i = i; const ein = b.typ === "h2" || b.typ === "h3";
+    d.innerHTML = '<div class="kopf"><select data-typ>' + Object.entries(TYPEN).map(([k,v]) => '<option value="' + k + '"' + (k === b.typ ? " selected" : "") + '>' + v + '</option>').join("") +
+      '</select><span class="platz"></span><button class="klein" data-akt="hoch">▲</button><button class="klein" data-akt="runter">▼</button><button class="klein" data-akt="danach" title="Absatz danach">+</button><button class="klein gefahr" data-akt="weg">✕</button></div>' +
+      (ein ? '<input type="text" data-text value="' + esc(b.text) + '">' : '<textarea data-text class="' + (b.typ === "code" ? "code" : "") + '">' + esc(b.text) + '</textarea>');
+    box.appendChild(d);
+  });
+}
+function bloeckeNeu(){ const f = document.activeElement; if(f && f.blur) f.blur(); bloeckeZeigen(); }
+$("#bloecke").addEventListener("input", e => { const d = e.target.closest(".block"); if(!d || !e.target.hasAttribute("data-text")) return; S.a.bloecke[+d.dataset.i].text = e.target.value; sichern(); artikelAktualisieren(); });
+$("#bloecke").addEventListener("change", e => { const d = e.target.closest(".block"); if(!d || !e.target.hasAttribute("data-typ")) return; S.a.bloecke[+d.dataset.i].typ = e.target.value; sichern(); bloeckeNeu(); artikelAktualisieren(); });
+$("#bloecke").addEventListener("click", e => {
+  const b = e.target.closest("[data-akt]"), d = e.target.closest(".block"); if(!b || !d) return; const i = +d.dataset.i, L = S.a.bloecke;
+  if(b.dataset.akt === "hoch" && i > 0) [L[i-1], L[i]] = [L[i], L[i-1]]; else if(b.dataset.akt === "runter" && i < L.length-1) [L[i+1], L[i]] = [L[i], L[i+1]];
+  else if(b.dataset.akt === "danach") L.splice(i+1, 0, {typ:"p", text:""}); else if(b.dataset.akt === "weg"){ if(L[i].text && !confirm("Block löschen?")) return; L.splice(i, 1); } else return;
+  sichern(); bloeckeNeu(); artikelAktualisieren();
+});
+document.querySelector(".einfuegen").addEventListener("click", e => { const b = e.target.closest("[data-neu]"); if(!b) return; S.a.bloecke.push({typ:b.dataset.neu, text:""}); sichern(); bloeckeNeu(); artikelAktualisieren(); const f = $("#bloecke").lastElementChild.querySelector("[data-text]"); if(f) f.focus(); });
+$("#btnGliederung").onclick = () => { ["Ausgangslage","Ziel","Umsetzung","Probleme und Lösungen","Ergebnis und Erkenntnisse","Nächste Schritte"].forEach(t => { S.a.bloecke.push({typ:"h2", text:t}); S.a.bloecke.push({typ: /Ziel|Erkenntnisse|Nächste/.test(t) ? "ul" : "p", text:""}); }); sichern(); bloeckeNeu(); artikelAktualisieren(); };
+function herunterladen(name, text, typ){ const x = document.createElement("a"); x.href = URL.createObjectURL(new Blob([text], {type:typ})); x.download = name; x.click(); setTimeout(() => URL.revokeObjectURL(x.href), 2000); }
+$("#btnEntwurfSpeichern").onclick = () => herunterladen((S.a.datei || "entwurf") + ".entwurf.json", JSON.stringify(S.a, null, 2), "application/json");
+$("#dateiEntwurf").onchange = e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => { try{ const d = JSON.parse(String(r.result)); if(!Array.isArray(d.bloecke)) throw new Error("Keine gültige Entwurfsdatei."); S.a = Object.assign(neuerArtikel(), d); S.aQuelle = ""; if(S.a.rmKarte === undefined) S.a.rmKarte = "neu"; sichern(); allesZeigen(); status("Entwurf geladen."); }catch(x){ alert(x.message); } }; r.readAsText(f, "utf-8"); e.target.value = ""; };
+
+/* ---------- Artikel-HTML ---------- */
+const E = "    ";
+function blockHtml(b){
+  const zeilen = b.text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  switch(b.typ){
+    case "h2": return E + '<h2 class="h4 mt-5">' + inline(b.text.trim()) + '</h2>';
+    case "h3": return E + '<h3 class="h5 mt-4">' + inline(b.text.trim()) + '</h3>';
+    case "p": return E + "<p>\n" + E + "  " + inline(zeilen.join(" ")) + "\n" + E + "</p>";
+    case "hinweis": return E + '<p class="text-body-secondary">\n' + E + "  " + inline(zeilen.join(" ")) + "\n" + E + "</p>";
+    case "ul": case "ol": return E + "<" + b.typ + ">\n" + zeilen.map(z => E + "  <li>" + inline(z.replace(/^([-*•]|\d+[.)])\s+/, "")) + "</li>").join("\n") + "\n" + E + "</" + b.typ + ">";
+    case "code": return E + "<pre><code>" + esc(b.text.replace(/\s+$/, "")).replace(/&quot;/g, '"') + "</code></pre>";
+    case "bild": { const [src = "", alt = "", cap = ""] = b.text.split(/\r?\n/).map(x => x.trim()); if(!src) return "";
+      return E + '<figure class="figure my-4 w-100">\n' + E + '  <a href="' + esc(src) + '" target="_blank" rel="noopener">\n' + E + '    <img src="' + esc(src) + '" class="figure-img img-fluid w-100"\n' + E + '      alt="' + esc(alt) + '">\n' + E + "  </a>\n" +
+        (cap ? E + '  <figcaption class="figure-caption">\n' + E + "    " + inline(cap) + "\n" + E + "  </figcaption>\n" : "") + E + "</figure>"; }
+    case "tabelle": { if(!zeilen.length) return ""; const zellen = z => z.replace(/^\||\|$/g, "").split("|").map(c => c.trim()); const kopf = zellen(zeilen[0]), rumpf = zeilen.slice(1).filter(z => !/^\|?\s*-{2,}/.test(z));
+      return E + '<div class="table-responsive">\n' + E + '  <table class="table table-sm">\n' + E + "    <thead>\n" + E + "      <tr>" + kopf.map(c => "<th>" + inline(c) + "</th>").join("") + "</tr>\n" + E + "    </thead>\n" +
+        E + "    <tbody>\n" + rumpf.map(z => E + "      <tr>" + zellen(z).map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("\n") + "\n" + E + "    </tbody>\n" + E + "  </table>\n" + E + "</div>"; }
+  }
+  return "";
+}
+const ssiWert = s => String(s).replace(/"/g, "“").replace(/\s+/g, " ").trim();
+function artikelHtml(){
+  const a = S.a, z = [];
+  z.push('<!--# set var="seite" value="projekte" -->', '<!--# set var="titel" value="' + ssiWert(a.titel) + ' – opsjournal" -->', '<!--# set var="beschreibung" value="' + ssiWert(a.beschreibung) + '" -->',
+         '<!--# include virtual="/partials/kopf.html" -->', "", '<main class="flex-grow-1">', '  <article class="container py-5 artikel">', "",
+         E + '<nav aria-label="breadcrumb">', E + '  <ol class="breadcrumb">', E + '    <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>',
+         E + '    <li class="breadcrumb-item active" aria-current="page">' + esc(a.kurz || a.titel) + "</li>", E + "  </ol>", E + "</nav>", "", E + '<h1 class="mb-3">' + esc(a.titel) + "</h1>");
+  if(a.badges.length){ z.push(E + '<p class="mb-4">'); a.badges.forEach(b => { const t = b.title ? ' title="' + esc(b.title) + '"' : ""; z.push(E + "  " + (b.id ? '<a class="badge text-bg-secondary" href="/begriffe.html#' + esc(b.id) + '"' + t + ">" + esc(b.text) + "</a>" : '<span class="badge text-bg-secondary"' + t + ">" + esc(b.text) + "</span>")); }); z.push(E + "</p>"); }
+  a.bloecke.forEach(b => { const h = blockHtml(b); if(h) z.push("", h); });
+  z.push("", "  </article>", "</main>", "", '<!--# include virtual="/partials/fuss.html" -->', "");
+  return z.join("\n");
+}
+function artikelAktualisieren(){
+  const n = S.a.beschreibung.trim().length; $("#zBeschreibung").textContent = n + " Zeichen"; $("#zBeschreibung").classList.toggle("warn", n > 200);
+  const p = pruefen(); $("#pruefung").innerHTML = pruefListe(p);
+  const doc = new DOMParser().parseFromString(artikelHtml().replace(/<!--#[^>]*-->/g, ""), "text/html"), art = doc.querySelector("article");
+  $("#vorschau").innerHTML = art ? art.innerHTML : ""; $("#vorschau").querySelectorAll("a").forEach(x => x.addEventListener("click", e => e.preventDefault()));
+}
+
+/* ===================================================================
+   Reiter ROADMAP
+   =================================================================== */
+let kEdit = null, kBadges = [];
+function roadmapZeigen(){
+  $("#rmLeer").hidden = !!S.rm; $("#board").hidden = !S.rm; if(!S.rm) return;
+  const board = $("#board"); board.innerHTML = "";
+  for(const sp of SPALTEN){
+    const s = document.createElement("section"); s.className = "spalte"; s.dataset.id = sp.id;
+    s.innerHTML = '<h2>' + sp.name + ' <span class="zahl">' + S.rm.karten[sp.id].length + '</span><button class="klein" data-kneu="' + sp.id + '">+ Karte</button></h2><div class="liste" data-spalte="' + sp.id + '"></div>';
+    const liste = s.querySelector(".liste");
+    S.rm.karten[sp.id].forEach((k, i) => {
+      const d = document.createElement("article"); d.className = "karte"; d.draggable = true; d.dataset.spalte = sp.id; d.dataset.index = i; const warn = [];
+      if(k.link && !k.link.startsWith("/")) warn.push("Link beginnt nicht mit /");
+      if(k.link && S.orig.projekte && k.link.startsWith("/projekte/") && !S.artikelListe[k.link.replace(/^\/projekte\/|\.html$/g, "")] && Object.keys(S.artikelListe).length && k.link !== "/projekte/" + S.a.datei + ".html") warn.push("Ziel " + k.link + " nicht im geladenen Ordner");
+      const badges = k.badges.map(b => { const fehlt = S.begriffe.length && b.id && !begriff(b.id); if(fehlt) warn.push("Begriff #" + b.id + " fehlt"); return '<span class="badge' + (fehlt ? " fehlt" : "") + '">' + esc(b.text) + '</span>'; }).join("");
+      d.innerHTML = '<h3>' + (k.link ? '<a href="#" tabindex="-1" title="' + esc(k.link) + '">' + esc(k.titel) + '</a>' : esc(k.titel)) + (k.zusatz ? ' <span class="zusatz">· ' + esc(k.zusatz) + '</span>' : '') + '</h3>' +
+        (k.text ? '<p>' + esc(k.text) + '</p>' : '') + badges + warn.map(w => '<div class="warn">⚠ ' + esc(w) + '</div>').join("") +
+        '<div class="aktionen"><button class="klein" data-akt="hoch">▲</button><button class="klein" data-akt="runter">▼</button><button class="klein" data-akt="links">◀</button><button class="klein" data-akt="rechts">▶</button><button class="klein" data-akt="edit">bearbeiten</button></div>';
+      liste.appendChild(d);
+    });
+    board.appendChild(s);
+  }
+}
+function verschiebe(von, i, nach, ziel){ const k = S.rm.karten[von].splice(i, 1)[0]; if(ziel === undefined || ziel > S.rm.karten[nach].length) ziel = S.rm.karten[nach].length; S.rm.karten[nach].splice(ziel, 0, k); S.a.rmKarte = (S.a.rmKarte || "").includes(":") ? "keine" : S.a.rmKarte; sichern(); roadmapZeigen(); }
+let zug = null;
+document.addEventListener("dragstart", e => { const k = e.target.closest && e.target.closest(".karte"); if(!k) return; zug = {spalte:k.dataset.spalte, index:+k.dataset.index}; k.classList.add("zieht"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain","karte"); });
+document.addEventListener("dragend", () => { zug = null; document.querySelectorAll(".zieht,.ziel").forEach(x => x.classList.remove("zieht","ziel")); });
+document.addEventListener("dragover", e => { const l = e.target.closest && e.target.closest(".liste"); if(!l || !zug) return; e.preventDefault(); document.querySelectorAll(".ziel").forEach(x => x.classList.remove("ziel")); l.classList.add("ziel"); });
+document.addEventListener("drop", e => { const l = e.target.closest && e.target.closest(".liste"); if(!l || !zug) return; e.preventDefault(); const nach = l.dataset.spalte; let ziel = S.rm.karten[nach].length;
+  for(const k of l.querySelectorAll(".karte")){ const r = k.getBoundingClientRect(); if(e.clientY < r.top + r.height/2){ ziel = +k.dataset.index; break; } }
+  if(nach === zug.spalte && ziel > zug.index) ziel--; verschiebe(zug.spalte, zug.index, nach, ziel); });
+$("#board").addEventListener("click", e => {
+  const neu = e.target.closest("[data-kneu]"); if(neu){ karteDialog(neu.dataset.kneu, null); return; }
+  const k = e.target.closest(".karte"); if(!k) return; e.preventDefault(); const b = e.target.closest("[data-akt]"), sp = k.dataset.spalte, i = +k.dataset.index, pos = SPALTEN.findIndex(s => s.id === sp);
+  const akt = b ? b.dataset.akt : (e.target.closest("button,a") ? null : "edit");
+  if(akt === "hoch" && i > 0) verschiebe(sp, i, sp, i-1); else if(akt === "runter" && i < S.rm.karten[sp].length-1) verschiebe(sp, i, sp, i+1);
+  else if(akt === "links" && pos > 0) verschiebe(sp, i, SPALTEN[pos-1].id); else if(akt === "rechts" && pos < 2) verschiebe(sp, i, SPALTEN[pos+1].id); else if(akt === "edit") karteDialog(sp, i);
+});
+function kChips(){ $("#kChips").innerHTML = kBadges.map((b, i) => '<span class="chip"><span class="badge">' + esc(b.text) + '</span><button type="button" class="klein" data-kweg="' + i + '">✕</button></span>').join(""); }
+function karteDialog(sp, i){
+  kEdit = {sp, i}; const k = i === null ? {titel:"",text:"",link:"",zusatz:"",badges:[]} : S.rm.karten[sp][i];
+  $("#dkTitel").textContent = i === null ? "Neue Karte" : "Karte bearbeiten"; $("#kTitel").value = k.titel; $("#kText").value = k.text; $("#kLink").value = k.link; $("#kZusatz").value = k.zusatz;
+  $("#kSpalte").innerHTML = SPALTEN.map(s => '<option value="' + s.id + '"' + (s.id === sp ? " selected" : "") + '>' + s.name + '</option>').join(""); $("#kBegriff").innerHTML = begriffOptionen();
+  kBadges = k.badges.map(b => ({...b})); kChips(); $("#kLoeschen").hidden = i === null; $("#dlgKarte").showModal();
+}
+$("#kBadgeAdd").onclick = () => { const id = $("#kBegriff").value, g = begriff(id); if(g && !kBadges.some(b => b.id === id)){ kBadges.push({id, text:g.text, title:g.title}); kChips(); } };
+$("#kChips").onclick = e => { const w = e.target.closest("[data-kweg]"); if(w){ kBadges.splice(+w.dataset.kweg, 1); kChips(); } };
+$("#kAbbrechen").onclick = () => $("#dlgKarte").close();
+$("#kLoeschen").onclick = () => { if(!confirm("Karte löschen?")) return; S.rm.karten[kEdit.sp].splice(kEdit.i, 1); $("#dlgKarte").close(); S.a.rmKarte = "keine"; sichern(); allesZeigen(); };
+$("#formKarte").onsubmit = e => { e.preventDefault(); const k = {titel:$("#kTitel").value.trim(), text:$("#kText").value.trim(), link:$("#kLink").value.trim(), zusatz:$("#kZusatz").value.trim().replace(/^·\s*/, ""), badges:kBadges}; if(!k.titel) return;
+  const ziel = $("#kSpalte").value; if(kEdit.i === null) S.rm.karten[ziel].push(k); else if(ziel === kEdit.sp) S.rm.karten[ziel][kEdit.i] = k; else { S.rm.karten[kEdit.sp].splice(kEdit.i, 1); S.rm.karten[ziel].push(k); }
+  $("#dlgKarte").close(); S.a.rmKarte = (S.a.rmKarte || "").includes(":") ? "keine" : S.a.rmKarte; sichern(); allesZeigen(); };
+
+/* ===================================================================
+   Reiter BEGRIFFE
+   =================================================================== */
+let bEdit = null;
+function begriffeZeigen(){
+  $("#bgLeer").hidden = S.begriffe.length > 0; const f = $("#bgFilter").value.trim().toLowerCase();
+  const genutzt = new Set(); S.a.badges.forEach(b => genutzt.add(b.id)); if(S.rm) SPALTEN.forEach(sp => S.rm.karten[sp.id].forEach(k => k.badges.forEach(b => genutzt.add(b.id))));
+  Object.values(S.artikelListe).forEach(h => (h.match(/begriffe\.html#([a-z0-9-]+)/g) || []).forEach(m => genutzt.add(m.split("#")[1])));
+  $("#bgListe").innerHTML = [...S.begriffe].sort((x, y) => deSort(x.text, y.text)).filter(b => !f || (b.text + " " + b.id + " " + b.title).toLowerCase().includes(f)).map(b => {
+    const problem = !b.dd.trim() || PLATZHALTER.test(b.dd);
+    return '<div class="begriff' + (problem ? " problem" : "") + (b.neu ? " neu" : "") + '" data-id="' + esc(b.id) + '"><div class="kopf"><b>' + esc(b.text) + '</b>' + (b.title ? '<small>– ' + esc(b.title) + '</small>' : '') +
+      '<small>#' + esc(b.id) + (genutzt.has(b.id) ? "" : " · nicht verlinkt") + (b.neu ? " · neu" : "") + '</small><span class="platz"></span><button class="klein" data-bedit>bearbeiten</button></div>' +
+      '<div class="dd">' + (problem ? '<span class="warn">⚠ Erklärung fehlt oder enthält einen Platzhalter</span><br>' : '') + b.dd + '</div></div>';
+  }).join("");
+}
+$("#bgFilter").oninput = begriffeZeigen;
+$("#bgListe").onclick = e => { const b = e.target.closest("[data-bedit]"); if(b) begriffDialog(b.closest(".begriff").dataset.id); };
+$("#btnBgNeu").onclick = () => begriffDialog(null);
+function begriffDialog(id){ bEdit = id; const b = id ? begriff(id) : {id:"",text:"",title:"",dd:""}; $("#dbTitel").textContent = id ? "Begriff bearbeiten" : "Neuer Begriff"; $("#bId").value = b.id; $("#bText").value = b.text; $("#bTitle").value = b.title; $("#bDd").value = b.dd; $("#bLoeschen").hidden = !id; $("#dlgBegriff").showModal(); }
+$("#bAbbrechen").onclick = () => $("#dlgBegriff").close();
+$("#bLoeschen").onclick = () => { if(!confirm("Begriff „" + bEdit + "“ löschen? Badges, die darauf zeigen, laufen dann ins Leere.")) return; S.begriffe = S.begriffe.filter(b => b.id !== bEdit); $("#dlgBegriff").close(); sichern(); allesZeigen(); };
+$("#formBegriff").onsubmit = e => { e.preventDefault(); const id = $("#bId").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-"), text = $("#bText").value.trim(); if(!id || !text) return;
+  if(id !== bEdit && begriff(id)){ alert("Die id „" + id + "“ gibt es schon."); return; }
+  const neu = {id, text, title:$("#bTitle").value.trim(), dd:$("#bDd").value.trim(), neu: bEdit ? begriff(bEdit).neu : true};
+  if(bEdit){ const i = S.begriffe.findIndex(b => b.id === bEdit); S.begriffe[i] = neu; if(bEdit !== id) alert("id geändert: Badges mit #" + bEdit + " müssen angepasst werden."); } else S.begriffe.push(neu);
+  $("#dlgBegriff").close(); sichern(); allesZeigen(); };
+
+/* ===================================================================
+   Prüfung
+   =================================================================== */
+function anonymPruefen(text, wo, add){
+  const muster = [["IPv4-Adresse", /\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b/g, "fehler"],
+    ["IPv6-Adresse", /\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{0,4}\b|\b[0-9a-f]{1,4}::[0-9a-f:]*\b/gi, "fehler"], ["MAC-Adresse", /\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/gi, "fehler"],
+    ["E-Mail-Adresse", /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, "fehler"], ["Versionsnummer (prüfen)", /\bv?\d+\.\d+\.\d+\b/g, "info"]];
+  for(const [name, re, art] of muster){ const t = [...new Set(text.match(re) || [])].filter(x => !/^(ffff:)+ffff$|^:*$/i.test(x)); if(t.length) add(art, wo + ": " + name + " – " + t.slice(0, 5).join(", ") + (t.length > 5 ? " …" : "")); }
+  const tief = text.toLowerCase(); sperrliste().forEach(w => { if(tief.includes(w.toLowerCase())) add("fehler", wo + ": Sperrliste „" + w + "“"); });
+}
+function pruefen(){
+  const p = [], add = (art, t) => p.push({art, t}), a = S.a;
+  const artikelAktiv = !!(a.titel || a.datei || a.bloecke.length);
+  if(artikelAktiv){
+    if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.datei)) add("fehler", "Artikel: Dateiname nur aus Kleinbuchstaben, Ziffern, Bindestrichen.");
+    if(!S.aQuelle && S.artikelListe[a.datei]) add("fehler", "Artikel: " + a.datei + ".html gibt es schon – anderen Namen wählen oder den vorhandenen Artikel öffnen.");
+    if(!a.titel.trim()) add("fehler", "Artikel: Überschrift fehlt.");
+    const lb = a.beschreibung.trim().length; if(!lb) add("fehler", "Artikel: Beschreibung fehlt."); else if(lb > 200) add("info", "Artikel: Beschreibung hat " + lb + " Zeichen (oft gekürzt ab ~160).");
+    if(/"/.test(a.titel + a.beschreibung)) add("info", 'Artikel: gerade " in Titel/Beschreibung werden ersetzt (SSI).');
+    a.badges.forEach(b => { if(b.id && S.begriffe.length && !begriff(b.id)) add("fehler", "Artikel: Badge #" + b.id + " hat keinen Begriff."); });
+    a.bloecke.forEach((b, i) => { if(b.typ === "bild" && b.text.trim() && !(b.text.split(/\r?\n/)[1] || "").trim()) add("fehler", "Artikel: Bild in Block " + (i+1) + " ohne Alternativtext."); if(!b.text.trim()) add("info", "Artikel: Block " + (i+1) + " ist leer."); });
+    const txt = [a.titel, a.beschreibung, a.karte, a.kurz, ...a.bloecke.map(b => b.text)].join("\n");
+    if(PLATZHALTER.test(txt)) add("fehler", "Artikel: enthält einen Platzhalter (TODO, XXX, ERKLÄRUNG EINTRAGEN …).");
+    anonymPruefen(txt, "Artikel", add);
+    if(!S.orig.projekte) add("info", "projekte.html nicht geladen – die Karte kann nicht eingefügt werden.");
+  }
+  S.begriffe.forEach(b => { if(!b.dd.trim() || PLATZHALTER.test(b.dd)) add("fehler", "Begriffe: „" + b.text + "“ ohne Erklärung oder mit Platzhalter."); });
+  if(S.begriffe.length) anonymPruefen(S.begriffe.map(b => b.text + " " + b.title + " " + b.dd).join("\n"), "Begriffe", add);
+  if(S.rm){
+    SPALTEN.forEach(sp => S.rm.karten[sp.id].forEach(k => k.badges.forEach(b => { if(b.id && S.begriffe.length && !begriff(b.id)) add("fehler", "Roadmap: „" + k.titel + "“ – Badge #" + b.id + " ohne Begriff."); })));
+    const rt = SPALTEN.map(sp => S.rm.karten[sp.id].map(k => k.titel + " " + k.text + " " + k.zusatz).join("\n")).join("\n");
+    if(PLATZHALTER.test(rt)) add("fehler", "Roadmap: enthält einen Platzhalter."); anonymPruefen(rt, "Roadmap", add);
+  }
+  if(!sperrliste().length) add("info", "Sperrliste ist leer – echte Hostnamen, Domains und Gerätenamen eintragen.");
+  if(!p.some(x => x.art === "fehler")) add("ok", "Keine Fehler gefunden.");
+  return p;
+}
+const pruefListe = p => p.map(x => '<li class="' + x.art + '">' + (x.art === "fehler" ? "✖ " : x.art === "ok" ? "✔ " : "• ") + esc(x.t) + "</li>").join("");
+
+/* ===================================================================
+   Erzeugen der Dateien
+   =================================================================== */
+function begriffeHtml(){
+  const l = [...S.begriffe].sort((x, y) => deSort(x.text, y.text));
+  const eintraege = l.map(b => '      <dt id="' + esc(b.id) + '">' + esc(b.text) + (b.title ? ' <span class="text-body-secondary fw-normal">– ' + esc(b.title) + '</span>' : '') + '</dt>\n      <dd>' + b.dd + '</dd>');
+  return S.bgRahmen.vor + '    <dl class="begriffe">\n' + eintraege.join("\n\n") + "\n    </dl>" + S.bgRahmen.nach;
+}
+function rmKarteHtml(k, letzte){
+  const z = ['          <div class="card' + (letzte ? '' : ' mb-3') + '">', '            <div class="card-body">']; let titel = esc(k.titel);
+  if(k.link) titel = '<a href="' + esc(k.link) + '" class="' + (k.badges.length ? '' : 'stretched-link ') + 'text-decoration-none">' + titel + '</a>';
+  if(k.zusatz) titel += ' <span class="text-body-secondary fw-normal small">· ' + esc(k.zusatz) + '</span>';
+  z.push('              <h3 class="card-title h6">' + titel + '</h3>'); if(k.text) z.push('              <p class="card-text small">' + esc(k.text) + '</p>'); z.push('            </div>');
+  if(k.badges.length){ z.push('            <div class="card-footer">'); k.badges.forEach(b => { const t = b.title ? ' title="' + esc(b.title) + '"' : ''; z.push(b.id ? '              <a class="badge text-bg-secondary" href="/begriffe.html#' + esc(b.id) + '"' + t + '>' + esc(b.text) + '</a>' : '              <span class="badge text-bg-secondary"' + t + '>' + esc(b.text) + '</span>'); }); z.push('            </div>'); }
+  z.push('          </div>'); return z.join("\n");
+}
+function roadmapHtml(karten){
+  const t = ['    <div class="row g-4">', ''];
+  SPALTEN.forEach((sp, si) => { const ks = karten[sp.id];
+    t.push('      <!-- ===== Spalte: ' + sp.name + ' ===== -->', '      <div class="col-lg-4">', '        <div class="board-spalte ' + sp.klasse + '">', '          <h2 class="h5 mb-3">' + sp.name + ' <span class="badge rounded-pill text-bg-dark ms-1">' + ks.length + '</span></h2>');
+    ks.forEach((k, i) => t.push('', rmKarteHtml(k, i === ks.length - 1))); t.push('        </div>', '      </div>'); if(si < 2) t.push(''); });
+  t.push('', '    </div>'); return S.rm.vor + t.join("\n") + S.rm.nach;
+}
+function projekteKarte(){
+  const a = S.a, s = "            ";
+  return [s + "<!-- Start nächste Karte -->", s + '<div class="col-md-6 col-lg-4">', s + '    <div class="card h-100">', s + '        <div class="card-body">', s + '            <h2 class="card-title h5">',
+    s + '                <a href="/projekte/' + esc(a.datei) + '.html" class="stretched-link text-decoration-none">', s + "                    " + esc(a.titel), s + "                </a>", s + "            </h2>",
+    s + '            <p class="card-text">', s + "                " + esc(a.karte || a.beschreibung), s + "            </p>", s + "        </div>",
+    ...(a.badges.length ? [s + '        <div class="card-footer">', ...a.badges.slice(0, 3).map(b => s + '            <span class="badge text-bg-secondary">' + esc(b.text) + "</span>"), s + "        </div>"] : []),
+    s + "    </div>", s + "</div>", s + "<!-- Ende Karte -->"].join("\n");
+}
+function dateienErzeugen(){
+  const out = [], a = S.a, artikelAktiv = !!(a.titel && a.datei);
+  // Roadmap (mit Artikel-Verknüpfung)
+  let karten = S.rm ? JSON.parse(JSON.stringify(S.rm.karten)) : null, rmInfo = "";
+  if(artikelAktiv && karten && a.rmKarte && a.rmKarte !== "keine"){
+    const link = "/projekte/" + a.datei + ".html"; let k;
+    if(a.rmKarte === "neu"){ k = {titel:a.titel, text:a.karte || a.beschreibung, link, zusatz:a.rmZusatz || "", badges:a.badges.slice(0, 3).map(b => ({...b}))}; rmInfo = "neue Karte „" + a.titel + "“"; }
+    else { const [sp, i] = a.rmKarte.split(":"); k = karten[sp] && karten[sp].splice(+i, 1)[0]; if(k){ k.link = link; k.zusatz = a.rmZusatz || ""; rmInfo = "Karte „" + k.titel + "“ verlinkt"; } }
+    if(k){ karten[a.rmSpalte].push(k); rmInfo += " → " + SPALTEN.find(s => s.id === a.rmSpalte).name; }
+  }
+  if(artikelAktiv){
+    const neu = !S.aQuelle; let html = artikelHtml();
+    out.push({name:a.datei + ".html", ordner:"site/projekte/", text:html, was: neu ? "neuer Artikel" : "Artikel geändert", geaendert: neu || html !== S.artikelListe[a.datei]});
+  }
+  if(S.orig.projekte && artikelAktiv && !S.orig.projekte.includes('href="/projekte/' + a.datei + '.html"')){
+    const i = S.orig.projekte.lastIndexOf("<!-- Ende Karte -->"), ende = S.orig.projekte.indexOf("\n", i);
+    out.push({name:"projekte.html", ordner:"site/", text:S.orig.projekte.slice(0, ende + 1) + projekteKarte() + "\n" + S.orig.projekte.slice(ende + 1), was:"neue Karte „" + a.titel + "“", geaendert:true});
+  }
+  if(S.bgRahmen){ const t = begriffeHtml(), n = S.begriffe.filter(b => b.neu).length; out.push({name:"begriffe.html", ordner:"site/", text:t, was: n ? n + " neue Begriffe" : "Begriffe geändert", geaendert: t !== S.orig.begriffe}); }
+  if(karten){ const t = roadmapHtml(karten); out.push({name:"roadmap.html", ordner:"site/", text:t, was: rmInfo || "Roadmap geändert", geaendert: t !== S.orig.roadmap}); }
+  return out.filter(d => d.geaendert);
+}
+let vDateien = [];
+$("#btnVeroeffentlichen").onclick = () => {
+  const p = pruefen(), fehler = p.filter(x => x.art === "fehler");
+  $("#vPruefung").innerHTML = pruefListe(p); vDateien = fehler.length ? [] : dateienErzeugen();
+  $("#vDateien").innerHTML = fehler.length ? '<li><span class="warn">Erst die Fehler oben beheben – dann werden die Dateien erzeugt.</span></li>' :
+    (vDateien.length ? vDateien.map((d, i) => '<li><span class="was"><b>' + esc(d.ordner + d.name) + '</b><br><small>' + esc(d.was) + '</small></span><button data-dl="' + i + '">Herunterladen</button></li>').join("") : '<li><small>Keine Änderungen gegenüber den geladenen Dateien.</small></li>');
+  $("#vAlle").disabled = !vDateien.length; $("#dlgVeroeff").showModal();
+};
+$("#vDateien").onclick = e => { const b = e.target.closest("[data-dl]"); if(b){ const d = vDateien[+b.dataset.dl]; herunterladen(d.name, d.text, "text/html;charset=utf-8"); } };
+$("#vAlle").onclick = () => {
+  vDateien.forEach((d, i) => setTimeout(() => herunterladen(d.name, d.text, "text/html;charset=utf-8"), i * 400));
+  setTimeout(() => {
+    if(!confirm("Alle Dateien heruntergeladen? Dann übernimmt der Editor sie als neuen Stand (Begriffe nicht mehr als „neu“ markiert, Artikel gilt als vorhanden).")) return;
+    vDateien.forEach(d => { if(d.name === "begriffe.html") begriffeLesen(d.text); else if(d.name === "roadmap.html") roadmapLesen(d.text); else if(d.name === "projekte.html") projekteLesen(d.text); else { S.artikelListe[S.a.datei] = d.text; S.aQuelle = S.a.datei; } });
+    S.a.rmKarte = "keine"; if(S.rm) for(const sp of SPALTEN) S.rm.karten[sp.id].forEach((k, i) => { if(k.link === "/projekte/" + S.a.datei + ".html"){ S.a.rmKarte = sp.id + ":" + i; S.a.rmSpalte = sp.id; } });
+    sichern(); $("#dlgVeroeff").close(); allesZeigen(); status("Veröffentlicht: Dateien nach site/ kopieren, testen, committen.");
+  }, vDateien.length * 400 + 300);
+};
+$("#vZu").onclick = () => $("#dlgVeroeff").close();
+
+/* ---------- Sperrliste ---------- */
+$("#btnSperrliste").onclick = () => { $("#sperrText").value = sperrliste().join("\n"); $("#dlgSperr").showModal(); };
+$("#sperrZu").onclick = () => $("#dlgSperr").close();
+$("#sperrOk").onclick = () => { try{ localStorage.setItem(K_SPERR, $("#sperrText").value); }catch(e){ alert("Der Browser erlaubt hier keine Speicherung."); } $("#dlgSperr").close(); artikelAktualisieren(); };
+
+/* ---------- Start ---------- */
+try{ const d = JSON.parse(localStorage.getItem(K_STAND) || "null"); if(d){ S = Object.assign(S, d); S.a = Object.assign(neuerArtikel(), S.a); status("Letzter Stand aus dem Browser wiederhergestellt."); }
+     else { const alt = JSON.parse(localStorage.getItem(K_ALT_ARTIKEL) || "null"); if(alt && Array.isArray(alt.bloecke)){ S.a = Object.assign(neuerArtikel(), alt); status("Entwurf aus dem alten Artikel-Editor übernommen."); } } }catch(e){}
+allesZeigen();
+</script>
+</body>
+</html>
