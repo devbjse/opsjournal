@@ -1,0 +1,97 @@
+<!--# set var="seite" value="ueber-mich" -->
+<!--# set var="titel" value="Über mich – opsjournal" -->
+<!--# set var="beschreibung" value="Wer hinter opsjournal steckt: Umschulung zum Fachinformatiker, ein Homelab voller Lernmomente und eine Schwäche für nordische Mythologie" -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <section class="container py-5">
+
+    <div class="row align-items-center g-4 g-lg-5 mb-5">
+      <div class="col-md-5 col-lg-4">
+        <img src="/assets/img/ueber-mich.webp" class="img-fluid rounded-4 border" width="640" height="640"
+          alt="Karikatur von mir als Wikinger: Brille, langer Bart mit Zöpfen, Haarknoten, Fellkragen, Axt und Schild vor einem Runenkreis">
+      </div>
+      <div class="col-md-7 col-lg-8">
+        <h1 class="mb-3">Über mich</h1>
+        <p class="lead">
+          Hi, ich bin Benjamin. Ich mache gerade meine Umschulung zum Fachinformatiker für
+          Systemintegration. Tagsüber lerne ich, wie man IT-Systeme ordentlich betreibt –
+          abends finde ich in meinem Homelab heraus, wie man es nicht macht.
+        </p>
+        <p>
+          Dieses Journal ist der ehrliche Teil davon: Was ich aufbaue, was dabei schiefgeht
+          und was ich daraus mitnehme. Die Fehler stehen mit drin, denn aus ihnen habe ich
+          am meisten gelernt.
+        </p>
+      </div>
+    </div>
+
+    <div class="artikel">
+
+      <h2 class="h4 mt-5">Warum Wikinger?</h2>
+      <p>
+        Ich bin großer Fan der nordischen Mythologie – und damit auch der Wikinger. Deshalb
+        segelt im Logo ein Drachenschiff, im Ring darum steht „opsjournal · homelab“ in Runen
+        des älteren Futhark, und die Roadmap ist eine Seekarte. Die Axt auf dem Bild benutze
+        ich beim Schrauben übrigens nicht. Meistens.
+      </p>
+
+      <h2 class="h4 mt-5">Geständnisse eines Homelab-Wikingers</h2>
+      <ul>
+        <li class="mb-3">
+          <strong>Der Monitoring-Turm.</strong> Ich überwache meine Server mit Beszel. Weil Beszel
+          nichts meldet, wenn genau der Server ausfällt, auf dem es läuft, überwacht Grafana auf
+          einem zweiten Gerät noch einmal alles. Und weil auch Grafana ausfallen kann, wacht
+          darüber ein externer Totmannschalter. Wer den überwacht? Ich arbeite daran.
+          (<a href="/projekte/monitoring-beszel.html">Teil 1</a>,
+          <a href="/projekte/monitoring-grafana.html">Teil 2</a>,
+          <a href="/projekte/monitoring-teil3.html">Teil 3</a>)
+        </li>
+        <li class="mb-3">
+          <strong>Viel Leistung, wenig Laufzeit.</strong> Mein Testserver hat zwei
+          Xeon-Prozessoren und 448&nbsp;GB Arbeitsspeicher – und ist meistens aus. Der
+          Hauptserver, auf dem alles Wichtige läuft, hat 16&nbsp;GB und kämpft um jedes
+          Megabyte.
+        </li>
+        <li class="mb-3">
+          <strong>Der Formatierer.</strong> Mein Code-Editor hat diese Webseite zweimal beim
+          Speichern zerlegt, und es fiel nur im Quelltext auf. Dem Menü auf dem Handy fehlte
+          eine Weile das JavaScript zum Aufklappen. Inzwischen prüft ein eigenes Werkzeug jede
+          Seite, bevor ich sie veröffentliche.
+        </li>
+        <li class="mb-3">
+          <strong>Die falsche Maschine.</strong> Zweimal habe ich Befehle auf dem falschen
+          Rechner ausgeführt – zum Glück ohne Schaden. Seitdem steht über jedem Befehl, auf
+          welcher Maschine er hingehört.
+        </li>
+      </ul>
+
+      <p>
+        Wer die Projekte lieber als Heldensage mag: In der <a href="/saga.html">Saga</a> gibt es
+        zu jedem Artikel eine Karikatur. Die Bilder hier und dort sind mit KI (Gemini) auf
+        Grundlage meines Profilbilds entstanden.
+      </p>
+
+      <h2 class="h4 mt-5">Was du hier findest</h2>
+      <p>
+        Projekte aus meinem Homelab mit echten Messungen, Fehlersuche und Erkenntnissen, die
+        hängen geblieben sind. Woran ich gerade arbeite, steht auf der
+        <a href="/roadmap.html">Roadmap</a>, Abkürzungen erklärt die
+        <a href="/begriffe.html">Begriffsseite</a>.
+      </p>
+      <a class="btn btn-primary mt-2" href="/projekte.html">Zu den Projekten</a>
+
+      <h2 class="h4 mt-5">Kontakt</h2>
+      <p>
+        Fragen, Hinweise oder einfach Austausch über Homelabs? Am besten über
+        <a href="https://www.linkedin.com/in/benjamin-s-14a828350" target="_blank" rel="noopener noreferrer">LinkedIn</a>,
+        den Code dieser Seite gibt es auf
+        <a href="https://github.com/devbjse" target="_blank" rel="noopener noreferrer">GitHub</a>,
+        und per E-Mail an <a href="mailto:kontakt@opsjournal.de">kontakt@opsjournal.de</a>.
+      </p>
+
+    </div>
+  </section>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->

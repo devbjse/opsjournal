@@ -67,7 +67,13 @@
             <li class="nav-item"><a class="nav-link"
                 href="/begriffe.html">Begriffe</a></li>
             <!--# endif -->
-            
+            <!--# if expr="$seite = ueber-mich" -->
+            <li class="nav-item"><a class="nav-link active" aria-current="page"
+                href="/ueber-mich.html">Über mich</a></li>
+            <!--# else -->
+            <li class="nav-item"><a class="nav-link"
+                href="/ueber-mich.html">Über mich</a></li>
+            <!--# endif -->
             <!--# if expr="$seite = roadmap" -->
             <li class="nav-item"><a class="nav-link active" aria-current="page"
                 href="/roadmap.html">Roadmap</a></li>
@@ -76,6 +82,7 @@
                 href="/roadmap.html">Roadmap</a></li>
             <!--# endif -->
 
+      
           </ul>
         </div>
       </div>
