@@ -1,0 +1,157 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Eigenes Mesh-VPN mit NetBird – opsjournal" -->
+<!--# set var="beschreibung" value="NetBird selbst gehostet in der DMZ: Fernzugriff aufs Heimnetz, ein gemeldeter Fehler im Reverse Proxy, ein Timeout nach 61 Sekunden und eine Firewall-Regel für den Hairpin." -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">NetBird</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">Eigenes Mesh-VPN mit NetBird</h1>
+    <p class="mb-4">
+      <a class="badge text-bg-secondary" href="/begriffe.html#netbird">NetBird</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#wireguard">WireGuard</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#reverse-proxy">Reverse Proxy</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#stun" title="Session Traversal Utilities for NAT">STUN</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#dmz" title="Demilitarisierte Zone">DMZ</a>
+    </p>
+
+    <p class="text-body-secondary">
+      Teil 1: Aufbau und Fernzugriff. Feinere Freigaben und die Anmeldung über den eigenen Identity Provider folgen.
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+
+    <p>
+      Für den Zugriff von unterwegs habe ich schon einen klassischen WireGuard-Tunnel auf dem Gateway. Er funktioniert, aber jede Freigabe und jeder Client wird von Hand gepflegt. <strong>NetBird</strong> baut auf WireGuard auf und ergänzt eine zentrale Verwaltung: Geräte melden sich an, Gruppen und Regeln legen fest, wer was erreicht, und die Verbindungen handeln die Geräte selbst aus.
+    </p>
+
+    <p>
+      NetBird gibt es als Cloud-Dienst. Ich wollte es aber <strong>komplett selbst hosten</strong> – in der DMZ, hinter meinem bestehenden Reverse Proxy, mit einer Subdomain meiner eigenen Domain.
+    </p>
+
+    <h2 class="h4 mt-5">Ziel</h2>
+
+    <ul>
+      <li>Fernzugriff vom Handy und vom Admin-PC auf das Infrastrukturnetz, ohne zusätzliche offene Ports für jeden Dienst</li>
+      <li>Server-Teile in der DMZ, nicht im internen Netz</li>
+      <li>Der vorhandene Reverse Proxy bleibt die einzige Tür für HTTPS</li>
+      <li>Gegenprobe: ohne Tunnel kein Zugriff auf interne Dienste</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Aufbau</h2>
+
+    <p>
+      NetBird braucht mehr als eine normale Webseite. Über dieselbe Adresse laufen sehr unterschiedliche Verbindungen:
+    </p>
+
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Verbindung</th><th>Wofür</th><th>Besonderheit</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>gRPC</td><td>Signal und Management</td><td>langlebige Streams über HTTP/2</td></tr>
+          <tr><td>WebSocket</td><td>Relay</td><td>Verkehr, wenn keine direkte Verbindung klappt</td></tr>
+          <tr><td>HTTP</td><td>Dashboard, API, Anmeldung</td><td>normal</td></tr>
+          <tr><td>STUN (UDP)</td><td>Geräte finden ihre öffentliche Adresse</td><td>geht direkt, nicht über einen HTTP-Proxy</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Deshalb sitzt hinter dem Reverse Proxy noch ein <strong>Caddy</strong>, der die Anfragen nach Art verteilt: gRPC unverschlüsselt per HTTP/2 (h2c) an den NetBird-Server, Relay, API und Anmeldung ebenfalls dorthin, alles andere an das Dashboard. Server, Caddy und Dashboard laufen als Compose-Stack in der DMZ. Für STUN gibt es eine eigene Portfreigabe direkt auf den Server.
+    </p>
+
+    <p>
+      Damit das Heimnetz erreichbar ist, braucht NetBird einen <strong>Routing-Peer</strong>: ein Gerät im Heimnetz, das den Verkehr aus dem Tunnel ins lokale Netz weiterreicht. Das ist bei mir ein kleiner Container mit eigener Adresse auf dem Hauptserver. Im Dashboard ist das Infrastrukturnetz als Ressource eingetragen, und eine Regel erlaubt einer Gruppe von Geräten den Zugriff.
+    </p>
+
+    <h2 class="h4 mt-5">Probleme und Lösungen</h2>
+
+    <h3 class="h5 mt-4">1. Der Signal-Stream hing im Reverse Proxy</h3>
+
+    <p>
+      Beim ersten Aufbau kamen die Clients nie über „Connecting“ hinaus. Die Signal-Verbindung – ein langlebiger gRPC-Stream – blieb im Reverse Proxy hängen. Nach einiger Fehlersuche war klar: Das lag nicht an meiner Konfiguration, sondern am Reverse Proxy selbst. Ich habe den Fehler <strong>beim Projekt gemeldet</strong> und das Vorhaben pausiert.
+    </p>
+
+    <p>
+      Gut zwei Wochen später kam der Fix in einer Vorabversion. Vor dem Update habe ich eine Sicherung der Konfiguration und ein Rückweg-Image angelegt, dann im Quellcode der neuen Version nachgesehen, dass die Änderung wirklich enthalten ist. Danach blieb der Signal-Stream offen.
+    </p>
+
+    <h3 class="h5 mt-4">2. Abbruch nach genau 61 Sekunden</h3>
+
+    <p>
+      Kaum lief die Verbindung, brach sie in einem festen Takt ab – ziemlich genau jede Minute. So ein exakter Takt riecht nach einem Timeout. Die Ursache: Neuere Caddy-Versionen beenden ruhige Verbindungen nach einer Minute ohne Daten (<code>read_body_idle</code> und <code>write_idle</code>). Ein Signal-Stream ist aber die meiste Zeit ruhig. Lösung im globalen Block:
+    </p>
+
+    <pre><code>servers {
+	timeouts {
+		read_body_idle -1s
+		write_idle -1s
+	}
+}</code></pre>
+
+    <p>
+      Das Abschalten ist hier vertretbar, weil Caddy nur vom Reverse Proxy aus erreichbar ist, nicht direkt aus dem Internet.
+    </p>
+
+    <h3 class="h5 mt-4">3. Die Firewall und der Umweg über die eigene Adresse</h3>
+
+    <p>
+      Der Routing-Peer liegt im Infrastrukturnetz und spricht den NetBird-Server über die <strong>öffentliche</strong> Adresse an. Das Gateway leitet das intern zurück in die DMZ („Hairpin“). Für die Firewall ist das eine ganz normale Verbindung vom Infrastrukturnetz in die DMZ – und die ist standardmäßig verboten. Ergebnis: Zeitüberschreitung.
+    </p>
+
+    <p>
+      Es brauchte zwei gezielte Regeln: vom Routing-Peer zum Reverse Proxy (HTTPS) und zum NetBird-Server (STUN). Wichtig war, als Ziel die <strong>eigene Zone</strong> mit dem DMZ-Netz zu wählen und nicht die eingebaute Zone gleichen Namens – derselbe Fehler, den ich schon beim <a href="/projekte/monitoring-teil3.html">Monitoring</a> gefunden hatte.
+    </p>
+
+    <h3 class="h5 mt-4">4. Ein Plugin, das in die Cloud wollte</h3>
+
+    <p>
+      Auf dem Hauptserver war aus einem früheren Versuch noch ein NetBird-Plugin installiert. Beim Nachsehen fiel auf: Es war gar nicht auf meinen eigenen Server eingestellt, sondern auf die Standard-Adresse der NetBird-Cloud. Es lief nicht und hatte keine Auswirkung – aber es zeigt, warum man nach Experimenten aufräumen sollte. Der Routing-Peer läuft bewusst als eigener Container mit klarer Konfiguration.
+    </p>
+
+    <h3 class="h5 mt-4">5. Anmelden im Container</h3>
+
+    <p>
+      Den Container per Hand im laufenden Betrieb anzumelden, kollidierte mit seinem Startskript, das den Dienst nach einem gescheiterten Versuch neu startet. Sauber ging es so: den Anmeldeschlüssel einmalig in die Compose-Datei, starten, nach erfolgreicher Anmeldung die Zeile wieder entfernen und neu starten. Die Anmeldung bleibt im Datenordner erhalten.
+    </p>
+
+    <h2 class="h4 mt-5">Ergebnis</h2>
+
+    <ul>
+      <li>Vom Handy über Mobilfunk erreichbar: Smart Home, Server-Oberfläche, DNS-Verwaltung – alles nur durch den Tunnel</li>
+      <li><strong>Gegenprobe:</strong> NetBird in der App aus – die internen Dienste sind nicht erreichbar</li>
+      <li>Im Mobilnetz läuft die Verbindung über das Relay statt direkt. Vermutlich lässt die NAT des Mobilfunkanbieters keine eingehenden Verbindungen zu. Für Verwaltungszugriffe reicht das völlig</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Erkenntnisse</h2>
+
+    <ul>
+      <li>Ein Fehler in fremder Software ist kein Endpunkt: sauber melden, Belege liefern, warten können.</li>
+      <li>Feste Abbruch-Takte deuten fast immer auf ein Timeout.</li>
+      <li>Hairpin-Verkehr ist für die Firewall ganz normaler Verkehr zwischen Zonen.</li>
+      <li>Erst testen, ob es geht – dann testen, ob es ohne Tunnel <strong>nicht</strong> geht.</li>
+      <li>Nach Experimenten aufräumen: Alte Plugins und Schlüssel sind vergessene Türen.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Nächste Schritte</h2>
+
+    <ul>
+      <li>Freigaben verfeinern: einzelne Dienste statt ganzer Netze, je nach Gerät</li>
+      <li>Anmeldung über den eigenen Identity Provider</li>
+      <li>Aufräumen: altes Plugin entfernen, nicht mehr genutzte Schlüssel widerrufen</li>
+      <li>Optional: direkte Verbindungen statt Relay</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
