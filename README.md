@@ -1,3 +1,10 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/assets/img/logo-wortmarke.svg">
+  <img src="site/assets/img/logo-wortmarke-hell.svg" alt="opsjournal" height="48">
+</picture>
+
+# opsjournal
+…(dein bisheriger Text bleibt unverändert)…
 # opsjournal.de
 
 Quellcode meiner persönlichen Webseite [opsjournal.de](https://opsjournal.de).
