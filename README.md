@@ -3,8 +3,6 @@
   <img src="site/assets/img/logo-wortmarke-hell.svg" alt="opsjournal" height="48">
 </picture>
 
-# opsjournal
-…(dein bisheriger Text bleibt unverändert)…
 # opsjournal.de
 
 Quellcode meiner persönlichen Webseite [opsjournal.de](https://opsjournal.de).
@@ -18,7 +16,7 @@ Umschulung zum Fachinformatiker für Systemintegration aufbaue.
 - **Server Side Includes (SSI):** Kopf, Navigation und Footer liegen nur einmal in `site/partials/`
   und werden von nginx in jede Seite eingesetzt
 - **Kein eigenes JavaScript, keine Cookies, kein Tracking**, keine Inhalte von fremden Servern
-- `tools/` – lokale Hilfsmittel, werden nicht ausgeliefert (z. B. `roadmap-editor.html` zum Pflegen der Roadmap)
+- `tools/` – lokale Hilfsmittel, werden nicht ausgeliefert
 
 ## Ordner
 
