@@ -61,6 +61,9 @@
       <dt id="ipv6">IPv6 <span class="text-body-secondary fw-normal">– Internet Protocol Version 6</span></dt>
       <dd>Nachfolger von IPv4 mit 128 Bit langen Adressen. Es gibt genug Adressen, damit jedes Gerät eine weltweit eindeutige bekommen kann. Adressumsetzung (NAT) wie bei IPv4 entfällt, umso wichtiger ist die Firewall.</dd>
 
+      <dt id="journald">journald</dt>
+      <dd>Der Log-Dienst von systemd auf Linux. Er sammelt die Meldungen des Systems und aller Dienste an einer Stelle und kann sie an andere Systeme weitergeben.</dd>
+
       <dt id="macvlan">macvlan</dt>
       <dd>Docker-Netzwerkmodus, bei dem ein Container eine eigene MAC- und IP-Adresse im Netz bekommt, als wäre er ein eigenes Gerät. Eigenheit: Der Server selbst erreicht seine eigenen macvlan-Container nicht ohne Weiteres.</dd>
 
@@ -91,6 +94,9 @@
       <dt id="stun">STUN <span class="text-body-secondary fw-normal">– Session Traversal Utilities for NAT</span></dt>
       <dd>Hilfsprotokoll, mit dem ein Gerät hinter NAT seine öffentliche Adresse und seinen Port erfährt. Grundlage dafür, dass zwei Geräte eine direkte Verbindung aufbauen können.</dd>
 
+      <dt id="syslog">Syslog</dt>
+      <dd>Ein altes und weit verbreitetes Protokoll, mit dem Geräte und Server Logmeldungen an einen zentralen Empfänger schicken. Jede Meldung trägt eine Stufe von 0 (Notfall) bis 7 (Debug).</dd>
+
       <dt id="tcpdump">tcpdump</dt>
       <dd>Kommandozeilen-Werkzeug, das Netzwerkverkehr mitschneidet. Damit lässt sich prüfen, was tatsächlich über eine Leitung geht, statt es nur zu vermuten.</dd>
 
@@ -105,6 +111,12 @@
 
       <dt id="unraid">Unraid</dt>
       <dd>Betriebssystem für Heimserver: Festplatten-Array mit Paritätsschutz, dazu Docker-Container und virtuelle Maschinen auf derselben Hardware.</dd>
+
+      <dt id="vector">Vector</dt>
+      <dd>Ein Open-Source-Programm, das Logs einsammelt, umformt und weiterschickt. Bei mir liest es die Logs der Container und entfernt IP-Adressen, bevor sie gespeichert werden.</dd>
+
+      <dt id="victorialogs">VictoriaLogs</dt>
+      <dd>Eine Datenbank für Logs vom Team hinter VictoriaMetrics. Ein einzelnes Programm, das Logs über viele Wege annimmt und in Grafana durchsuchbar macht.</dd>
 
       <dt id="victoriametrics">VictoriaMetrics</dt>
       <dd>Zeitreihen-Datenbank für Messwerte. Holt Werte wie Prometheus regelmäßig bei Exportern ab, versteht dessen Konfiguration und lässt sich in Grafana als Prometheus-Datenquelle einbinden.</dd>

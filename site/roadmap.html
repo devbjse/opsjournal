@@ -21,7 +21,7 @@
       <!-- ===== Spalte: Geplant ===== -->
       <div class="col-lg-4">
         <div class="board-spalte board-geplant">
-          <h2 class="h5 mb-3">Geplant <span class="badge rounded-pill text-bg-dark ms-1">2</span></h2>
+          <h2 class="h5 mb-3">Geplant <span class="badge rounded-pill text-bg-dark ms-1">4</span></h2>
 
           <div class="card mb-3">
             <div class="card-body">
@@ -34,7 +34,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card mb-3">
             <div class="card-body">
               <h3 class="card-title h6">Reverse Proxy und Single Sign-On</h3>
               <p class="card-text small">Wie die Dienste von außen erreichbar sind und wie eine Anmeldung für mehrere Dienste reicht.</p>
@@ -44,13 +44,31 @@
               <a class="badge text-bg-secondary" href="/begriffe.html#sso">SSO</a>
             </div>
           </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title h6">Log-Alarm per E-Mail</h3>
+              <p class="card-text small">Meldung per E-Mail direkt aus den Logs, zum Beispiel bei fehlgeschlagenen SSH-Anmeldungen.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#victorialogs">VictoriaLogs</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#grafana">Grafana</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title h6">Kühlung des Hauptservers</h3>
+              <p class="card-text small">Unter Volllast erreichte die CPU über 90 °C. Ursache finden und die Kühlung verbessern.</p>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- ===== Spalte: In Arbeit ===== -->
       <div class="col-lg-4">
         <div class="board-spalte board-arbeit">
-          <h2 class="h5 mb-3">In Arbeit <span class="badge rounded-pill text-bg-dark ms-1">3</span></h2>
+          <h2 class="h5 mb-3">In Arbeit <span class="badge rounded-pill text-bg-dark ms-1">4</span></h2>
 
           <div class="card mb-3">
             <div class="card-body">
@@ -74,7 +92,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card mb-3">
             <div class="card-body">
               <h3 class="card-title h6"><a href="/projekte/netbird-vpn.html" class="text-decoration-none">Eigene VPN-Lösung mit NetBird</a> <span class="text-body-secondary fw-normal small">· Teil 1 online</span></h3>
               <p class="card-text small">Selbst gehostetes Mesh-VPN auf Basis von WireGuard, als Ergänzung zum bestehenden Tunnel.</p>
@@ -84,13 +102,20 @@
               <a class="badge text-bg-secondary" href="/begriffe.html#docker">Docker</a>
             </div>
           </div>
+
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title h6">Stromausfälle am Hauptserver</h3>
+              <p class="card-text small">Der Hauptserver verlor mehrfach kurz den Strom, die USV scheidet nach einem Test als Ursache aus. Netzteil oder Kabel? Die USV wird inzwischen überwacht.</p>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- ===== Spalte: Abgeschlossen ===== -->
       <div class="col-lg-4">
         <div class="board-spalte board-fertig">
-          <h2 class="h5 mb-3">Abgeschlossen <span class="badge rounded-pill text-bg-dark ms-1">8</span></h2>
+          <h2 class="h5 mb-3">Abgeschlossen <span class="badge rounded-pill text-bg-dark ms-1">9</span></h2>
 
           <div class="card mb-3">
             <div class="card-body">
@@ -141,13 +166,24 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card mb-3">
             <div class="card-body">
               <h3 class="card-title h6"><a href="/projekte/ipv6-heimnetz.html" class="stretched-link text-decoration-none">IPv6-DNS in allen Netzen</a></h3>
               <p class="card-text small">Die eigenen DNS-Server per IPv6 in jedem Client-VLAN, mit passender Firewall-Regel je Netz.</p>
             </div>
           </div>
 
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title h6"><a href="/projekte/monitoring-logs.html" class="text-decoration-none">Monitoring Teil 4: Zentrale Logs mit VictoriaLogs</a></h3>
+              <p class="card-text small">Logs von Servern, Containern und Netzwerk zentral in VictoriaLogs: Datenschutz vor dem Speichern, Rauschen gefiltert, Speicherlimits nachgeschärft.</p>
+            </div>
+            <div class="card-footer">
+              <a class="badge text-bg-secondary" href="/begriffe.html#victorialogs">VictoriaLogs</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#vector">Vector</a>
+              <a class="badge text-bg-secondary" href="/begriffe.html#syslog">Syslog</a>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -1,0 +1,167 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Monitoring Teil 4: Zentrale Logs mit VictoriaLogs – opsjournal" -->
+<!--# set var="beschreibung" value="Alle Logs von Servern, Containern und Netzwerkgeräten an einer Stelle: VictoriaLogs und Vector, Besucher-IPs vor dem Speichern entfernt, Rauschen gefiltert und ein Log-Sammler, der seinen eigenen Ausfall meldete." -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Monitoring Teil 4</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">Monitoring Teil 4: Zentrale Logs mit VictoriaLogs</h1>
+    <p class="mb-4">
+      <a class="badge text-bg-secondary" href="/begriffe.html#victorialogs">VictoriaLogs</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#vector">Vector</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#syslog">Syslog</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#journald">journald</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#grafana">Grafana</a>
+    </p>
+
+    <p class="text-body-secondary">
+      Teil 4 der Monitoring-Reihe. Vorher: <a href="/projekte/monitoring-teil3.html">Teil 3: Webseiten, Totmannschalter und Weltkarte</a>.
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+
+    <p>
+      Messwerte, Alarme per E-Mail und ein Totmannschalter liefen schon. Wenn aber etwas schiefging, begann die Suche von vorn: Jeder Container, jeder Server und jedes Netzwerkgerät schreibt seine eigenen Logs – an seinem eigenen Ort. Zusammenhänge zwischen Geräten sah ich so nur, wenn ich zufällig an der richtigen Stelle nachgesehen habe.
+    </p>
+
+    <h2 class="h4 mt-5">Ziel</h2>
+
+    <ul>
+      <li>Alle Logs an einer Stelle, durchsuchbar in Grafana</li>
+      <li>Sparsam mit Arbeitsspeicher und Plattenplatz</li>
+      <li>Begrenzte Aufbewahrung: <strong>30 Tage</strong>, zusätzlich höchstens <strong>10 GB</strong></li>
+      <li>Die Logs bleiben lesbar, wenn der Hauptserver ausfällt</li>
+      <li>Keine IP-Adressen von Besuchern dieser Webseite in den Logs</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Warum VictoriaLogs</h2>
+
+    <p>
+      Der bekannte Weg wäre Loki gewesen. Ich habe mich für <strong>VictoriaLogs</strong> entschieden: Es kommt vom selben Team wie VictoriaMetrics, das bei mir schon die Messwerte speichert, ist ein einzelnes Programm und nimmt Logs auf vielen Wegen an – unter anderem Syslog und journald. Laut einem <a href="https://truefoundry.com/blog/victorialogs-vs-loki">Erfahrungsbericht</a> braucht es unter gleicher Last deutlich weniger Arbeitsspeicher als Loki.
+    </p>
+
+    <p>
+      Gespeichert wird auf dem Mini-PC, auf dem auch Grafana läuft. Fällt der Hauptserver aus, kann ich dort trotzdem nachlesen, was vorher passiert ist.
+    </p>
+
+    <h2 class="h4 mt-5">Aufbau</h2>
+
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Quelle</th><th>Weg</th><th>Inhalt</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Container auf beiden Servern</td><td>Vector</td><td>Ausgaben aller Container</td></tr>
+          <tr><td>System des Mini-PCs</td><td>journald</td><td>Systemdienste</td></tr>
+          <tr><td>System des Hauptservers</td><td>Syslog</td><td>Meldungen von Unraid</td></tr>
+          <tr><td>Netzwerk (Gateway, Switches, Access Points)</td><td>Syslog</td><td>Meldungen der UniFi-Geräte</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      <strong>Vector</strong> läuft auf beiden Servern als Container, liest die Logs der anderen Container und schickt sie an VictoriaLogs. Der Hauptserver und die Netzwerkgeräte senden ihre Systemmeldungen per Syslog direkt. Die Logs werden in UTC gespeichert und in Grafana in Ortszeit angezeigt – so bleibt die Reihenfolge auch bei der Zeitumstellung eindeutig.
+    </p>
+
+    <p>
+      In Grafana gibt es zwei Ansichten: ein eigenes Dashboard „Homelab Logs“ mit Fehlerzeilen, SSH-Anmeldungen, einer Log-Suche und dem Verlauf je Gerät – und eine kleine Tabelle <strong>„Kritische Logs“</strong> direkt neben den aktiven Alarmen in meinen beiden Übersichten. Dort landen nur die schweren Stufen, damit die Tabelle im Alltag leer bleibt.
+    </p>
+
+    <h2 class="h4 mt-5">Datenschutz: keine IPs von Besuchern</h2>
+
+    <p>
+      Der Reverse Proxy und die NetBird-Container sehen die IP-Adressen aller Besucher. Die sollen nicht in einer Datenbank landen. Vector macht sie deshalb unkenntlich, <strong>bevor</strong> sie gespeichert werden: Felder mit Adressen werden geleert, IPv4-Adressen im Text durch <code>x.x.x.x</code> ersetzt.
+    </p>
+
+    <h2 class="h4 mt-5">Probleme und Lösungen</h2>
+
+    <h3 class="h5 mt-4">1. Die Adressen waren schon drin</h3>
+
+    <p>
+      Kurz nach dem Start fand ich doch öffentliche Adressen: Ein Container von NetBird schrieb Zugriffslogs, und meine Regel galt anfangs nur für den Reverse Proxy. Ich habe die Regel auf alle NetBird-Container erweitert und die schon gespeicherten Zeilen gezielt gelöscht. Dafür musste ich die Löschfunktion von VictoriaLogs kurz einschalten – sie ist standardmäßig gesperrt – und danach wieder sperren.
+    </p>
+
+    <p>
+      Der erste Löschversuch löschte nichts: Mein Zeitfilter erfasste nur die letzten Minuten statt des ganzen Zeitraums. Mit dem richtigen Zeitraum stand danach <strong>0 öffentliche Adressen</strong>. Nach vier Tagen habe ich nachgezählt: rund 1.400 unkenntlich gemachte Zeilen, keine öffentliche IPv4-Adresse. Die vermeintlichen IPv6-Treffer waren Zeitstempel mit Doppelpunkten.
+    </p>
+
+    <h3 class="h5 mt-4">2. Der Log-Sammler wurde selbst beendet</h3>
+
+    <p>
+      Bei der Auswertung nach einer Woche stand in den kritischen Logs eine Meldung des Kernels: Vector auf dem Hauptserver war wegen Speichermangel beendet worden. Ich hatte den Containern feste Speicherlimits gegeben, und 128 MiB reichten Vector nicht. Das Limit liegt jetzt auf beiden Servern bei 256 MiB. Außerdem verwirft Vector leere Zeilen, die einige Container schreiben.
+    </p>
+
+    <p>
+      Schön daran: Das System hat seinen eigenen Ausfall gemeldet. Unschön: Ich habe es erst bei der Auswertung gesehen und nicht sofort.
+    </p>
+
+    <h3 class="h5 mt-4">3. Zu viel Rauschen</h3>
+
+    <p>
+      Am Anfang zeigte das Dashboard über 1.200 Fehlerzeilen am Tag. Der größte Teil war harmlos: abgebrochene TLS-Verbindungen am Reverse Proxy, reine Info-Meldungen, die mein Suchmuster trotzdem erfasste, und eine Meldung der Access Points, die dutzendfach am Tag kommt. Eine Datenbank meldete jede Nacht einen Verbindungsabbruch – weil die Sicherung den Container planmäßig stoppt. Und meine eigene Dashboard-Abfrage tauchte als Fehler auf, weil sie das Wort „fatal“ enthält.
+    </p>
+
+    <p>
+      Ich habe die Muster gezählt, jedes einzeln bewertet und erst dann ausgefiltert. Übrig blieben rund <strong>330 statt 1.270</strong> Zeilen am Tag – und in den kritischen Logs nur noch wenige Zeilen.
+    </p>
+
+    <h3 class="h5 mt-4">4. Was die Logs gleich gefunden haben</h3>
+
+    <ul>
+      <li>Die Mail-Benachrichtigungen des Hauptservers scheiterten jede Nacht an der Anmeldung beim alten Mailanbieter. Umgestellt auf den Mailanbieter meiner eigenen Domain, die Testmail kam an.</li>
+      <li>Ein Dashboard fragte noch einen Testserver ab, den es längst nicht mehr gibt. Die alten Einträge sind gelöscht, die Meldungen zu diesem Server sind weg.</li>
+      <li>Ein kurzer DNS-Aussetzer: Der Mini-PC bekam von beiden DNS-Servern keine Antwort, AdGuard Home selbst hatte nichts protokolliert. Ursache war wahrscheinlich – bewiesen ist es nicht – ein Anfragelimit, das überzählige Anfragen ohne Meldung verwirft. Test mit 60 gleichzeitigen Anfragen: vorher 19 Antworten, danach 60. Da die DNS-Server nur intern erreichbar sind, ist das Limit jetzt aus.</li>
+    </ul>
+
+    <h3 class="h5 mt-4">5. Die falsche Maschine</h3>
+
+    <p>
+      Zweimal habe ich Befehle auf dem falschen Server eingegeben – ohne Schaden, aber unnötig. Seitdem steht über jedem Befehlsblock, auf welcher Maschine er laufen soll.
+    </p>
+
+    <h2 class="h4 mt-5">Ergebnis</h2>
+
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Wert</th><th>Stand nach der Auswertung</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Logzeilen in 4 Tagen</td><td>rund 365.000</td></tr>
+          <tr><td>Platz in 4 Tagen</td><td>26 MB, hochgerechnet ca. 200 MB für 30 Tage</td></tr>
+          <tr><td>Grenze</td><td>10 GB, weit entfernt</td></tr>
+          <tr><td>Öffentliche IPv4-Adressen in den Logs</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="h4 mt-5">Erkenntnisse</h2>
+
+    <ul>
+      <li>Logs zentral zu sammeln ist schnell gemacht. Die eigentliche Arbeit ist, sie lesbar zu halten.</li>
+      <li>Erst zählen, dann filtern: Jedes ausgeblendete Muster sollte eine Begründung haben.</li>
+      <li>Datenschutz gehört vor die Speicherung, nicht dahinter – und danach wird nachgezählt.</li>
+      <li>Auch das Monitoring braucht Speicherlimits und eine Woche Beobachtung.</li>
+      <li>Ein Fehler ohne Logzeile ist auch ein Hinweis: Wenn nichts protokolliert wird, wurde die Anfrage vielleicht nie bearbeitet.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Nächste Schritte</h2>
+
+    <ul>
+      <li>Alarm per E-Mail aus den Logs, z. B. bei fehlgeschlagenen SSH-Anmeldungen</li>
+      <li>Nach 30 Tagen erneut auswerten, wenn die Aufbewahrung voll ausgeschöpft ist</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
