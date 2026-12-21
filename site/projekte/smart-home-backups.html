@@ -1,0 +1,109 @@
+<!--# set var="seite" value="projekte" -->
+<!--# set var="titel" value="Smart-Home-Backups: von NFS zu SMB – opsjournal" -->
+<!--# set var="beschreibung" value="Die täglichen Sicherungen von Home Assistant brachen immer wieder ab. Vermutete Ursache, die kleinste mögliche Änderung und neun Tage Beobachtung." -->
+<!--# include virtual="/partials/kopf.html" -->
+
+<main class="flex-grow-1">
+  <article class="container py-5 artikel">
+
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/projekte.html">Projekte</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Smart-Home-Backups</li>
+      </ol>
+    </nav>
+
+    <h1 class="mb-3">Smart-Home-Backups: von NFS zu SMB</h1>
+    <p class="mb-4">
+      <a class="badge text-bg-secondary" href="/begriffe.html#home-assistant">Home Assistant</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#unraid">Unraid</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#nfs" title="Network File System">NFS</a>
+      <a class="badge text-bg-secondary" href="/begriffe.html#smb" title="Server Message Block">SMB</a>
+    </p>
+
+    <h2 class="h4 mt-5">Ausgangslage</h2>
+
+    <p>
+      Home Assistant läuft bei mir als virtuelle Maschine auf dem Hauptserver. Jeden Tag legt es automatisch eine Sicherung an – einmal lokal in der VM und zusätzlich auf einer Netzwerkfreigabe des Hauptservers. Eingebunden war diese Freigabe per <strong>NFS</strong>.
+    </p>
+
+    <p>
+      Dann zeigte Home Assistant: Die letzte automatische Sicherung war fehlgeschlagen, sie konnte „nicht an konfigurierte Speicherorte hochgeladen“ werden. Die letzte erfolgreiche lag zwei Tage zurück. Schon vorher hatte der Speicherort immer wieder die Verbindung verloren.
+    </p>
+
+    <h2 class="h4 mt-5">Ziel</h2>
+
+    <ul>
+      <li>Jeden Tag eine Sicherung, die zuverlässig auf der Freigabe landet</li>
+      <li>Zuerst die kleinste Änderung ausprobieren, erst danach größere Umbauten</li>
+      <li>Einige Tage beobachten, bevor ich das Problem als gelöst betrachte</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Vermutete Ursache</h2>
+
+    <p>
+      Unraid stellt Freigaben über ein zusammengeführtes Dateisystem bereit: Eine Datei kann auf dem schnellen Cache-Laufwerk oder auf den Festplatten des Arrays liegen. Ein Dienst namens <strong>Mover</strong> verschiebt Dateien regelmäßig vom Cache auf das Array. NFS-Clients merken sich Dateien über eine Kennung. Wird eine Datei unter ihnen verschoben, kann diese Kennung ungültig werden – die bekannte Meldung lautet „Stale file handle“.
+    </p>
+
+    <p>
+      Das passt zum Muster: Die Verbindung brach immer wieder ab, nicht dauerhaft. <strong>Belegt habe ich es nicht</strong> – ich habe die Meldung nicht in den Protokollen nachgewiesen. Deshalb steht hier bewusst „vermutet“.
+    </p>
+
+    <h2 class="h4 mt-5">Lösung: SMB statt NFS</h2>
+
+    <p>
+      Statt sofort Freigaben umzubauen, habe ich zuerst nur das Protokoll gewechselt: Den Speicherort in Home Assistant habe ich mit <strong>SMB</strong> statt NFS neu eingebunden, mit demselben Ziel auf dem Hauptserver. Eine kleine Änderung, die sich leicht rückgängig machen lässt.
+    </p>
+
+    <p>
+      Für den Fall, dass das nicht reicht, lag ein Plan B bereit:
+    </p>
+
+    <ul>
+      <li>Die Protokolle von Home Assistant gezielt nach „Stale file handle“ durchsuchen, um die Vermutung zu prüfen</li>
+      <li>Eine eigene Freigabe nur für die Sicherungen, die der Mover nicht anfasst</li>
+      <li>Eine Automation, die den Speicherort neu einbindet, sobald die Verbindung verloren geht</li>
+    </ul>
+
+    <p>
+      Gebraucht habe ich davon nichts.
+    </p>
+
+    <h2 class="h4 mt-5">Ergebnis</h2>
+
+    <p>
+      Seit der Umstellung läuft die Sicherung jeden Tag ohne Abbruch. Nach neun Tagen Beobachtung liegen alle automatischen Sicherungen sowohl lokal als auch auf der Freigabe, jeweils rund 30 MB.
+    </p>
+
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Vorher (NFS)</th><th>Nachher (SMB)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Verbindung zum Speicherort ging immer wieder verloren</td><td>keine Abbrüche seit der Umstellung</td></tr>
+          <tr><td>Sicherung fehlgeschlagen, letzte erfolgreiche zwei Tage alt</td><td>jeden Tag eine Sicherung an beiden Orten</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="h4 mt-5">Erkenntnisse</h2>
+
+    <ul>
+      <li>Eine Sicherung, die still fehlschlägt, ist gefährlicher als gar keine – man verlässt sich auf sie.</li>
+      <li>Erst die kleinste Änderung, dann beobachten: Oft reicht sie, und der Umbau bleibt erspart.</li>
+      <li>Eine Vermutung bleibt eine Vermutung, solange sie nicht im Protokoll steht. Das gehört so auch in die Doku.</li>
+      <li>Bei Unraid lohnt es sich zu wissen, wo eine Datei gerade liegt – und wer sie verschiebt.</li>
+    </ul>
+
+    <h2 class="h4 mt-5">Nächste Schritte</h2>
+
+    <ul>
+      <li>Eine Wiederherstellung aus der Sicherung auf der Freigabe testen – erst dann ist das Backup wirklich bewiesen</li>
+      <li>Eine Benachrichtigung, wenn eine Sicherung fehlschlägt, statt es zufällig in der Oberfläche zu sehen</li>
+    </ul>
+
+  </article>
+</main>
+
+<!--# include virtual="/partials/fuss.html" -->
